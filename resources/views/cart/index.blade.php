@@ -34,14 +34,10 @@
                                         <tr class="cart-item-row">
                                             <td>
                                                 <div class="d-flex align-items-center">
-                                                    @if($item->product->image)
-                                                        <img src="{{ asset('storage/products/' . $item->product->image) }}" 
-                                                             alt="{{ $item->product->name }}" 
+                                                    <img src="{{ $item->product->image_url }}"
+                                                             alt="{{ $item->product->name }}"
                                                              style="width: 80px; height: 80px; object-fit: cover;"
                                                              class="rounded me-3">
-                                                    @else
-                                                        <img src="{{ asset('images/placeholder.png') }}" alt="No image available" style="width: 80px; height: 80px; object-fit: cover;" class="rounded me-3">
-                                                    @endif
                                                     <div>
                                                         <h6 class="mb-1 fw-bold product-title-glow">{{ $item->product->name }}</h6>
                                                         <small class="text-muted">{{ $item->product->category->name ?? 'No Category' }}</small>

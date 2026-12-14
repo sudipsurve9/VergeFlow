@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\ApiIntegration;
 use Illuminate\Support\Facades\Auth;
-use App\Services\ShiprocketService;
-use App\Models\ApiType;
 use App\Models\ApiLog;
+use App\Models\ApiType;
+use App\Services\ShiprocketService;
+use App\Services\TenantContext;
 
 class ApiIntegrationController extends Controller
 {
@@ -19,6 +20,12 @@ class ApiIntegrationController extends Controller
     public function index(Request $request)
     {
         $query = ApiIntegration::query();
+        $clientId = TenantContext::clientId();
+        if ($clientId && auth()->user()?->role !== 'super_admin') {
+            $query->where(function ($builder) use ($clientId) {
+                $builder->where('client_id', $clientId)->orWhereNull('client_id');
+            });
+        }
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
@@ -96,6 +103,7 @@ class ApiIntegrationController extends Controller
         }
         
         $data['updated_by'] = Auth::user()->name ?? 'admin';
+        $data['client_id'] = TenantContext::clientId();
         ApiIntegration::create($data);
         return redirect()->route('admin.api-integrations.index')->with('success', 'API Integration added successfully.');
     }

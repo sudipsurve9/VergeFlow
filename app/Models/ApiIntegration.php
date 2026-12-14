@@ -6,7 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class ApiIntegration extends Model
 {
+    protected $connection = 'main';
+
     protected $fillable = [
+        'client_id',
         'type',
         'email',
         'password',
@@ -18,4 +21,27 @@ class ApiIntegration extends Model
     protected $casts = [
         'meta' => 'array',
     ];
-} 
+
+    public function getPasswordAttribute(?string $value): ?string
+    {
+        if (!$value) {
+            return null;
+        }
+
+        try {
+            return decrypt($value, false);
+        } catch (\Throwable $e) {
+            return $value;
+        }
+    }
+
+    public function setPasswordAttribute(?string $value): void
+    {
+        $this->attributes['password'] = $value ? encrypt($value) : null;
+    }
+
+    public function client()
+    {
+        return $this->belongsTo(Client::class);
+    }
+}

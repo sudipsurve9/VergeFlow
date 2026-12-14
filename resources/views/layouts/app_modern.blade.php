@@ -1009,7 +1009,7 @@
                 <div class="row align-items-center py-3">
                     <div class="col-md-3">
                         <a class="navbar-brand d-flex align-items-center" href="/">
-                            <img src="{{ asset('logo.png') }}" alt="Vault64 Logo" style="width:200px;height:auto;max-width:100%;object-fit:contain;margin-right:10px;">
+                            <img src="{{ asset('logo.png') }}" alt="{{ config('app.name', 'VergeFlow') }} Logo" style="width:200px;height:auto;max-width:100%;object-fit:contain;margin-right:10px;">
                         </a>
                     </div>
                     <div class="col-md-6">
@@ -1167,7 +1167,7 @@
                 <div class="row">
                     <div class="col-md-4 mb-4">
                         <h5>
-                            <i class="fa-solid fa-warehouse me-2"></i>About Vault64
+                            <i class="fa-solid fa-warehouse me-2"></i>About {{ config('app.name', 'VergeFlow') }}
                         </h5>
                         <p>Your premier destination for authentic racing collectibles and premium motorsport merchandise. We specialize in curating the finest selection of racing memorabilia for true enthusiasts.</p>
                         <div class="social-links mt-3">
@@ -1194,7 +1194,7 @@
                         </h5>
                         <ul class="list-unstyled">
                             <li><i class="fa-solid fa-phone me-2"></i>+91 (555) 123-4567</li>
-                            <li><i class="fa-solid fa-envelope me-2"></i>support@vault64.com</li>
+                            <li><i class="fa-solid fa-envelope me-2"></i>{{ config('mail.from.address', 'support@vergeflow.com') }}</li>
                             <li><i class="fa-solid fa-clock me-2"></i>Mon-Fri: 9AM-6PM IST</li>
                             <li><i class="fa-solid fa-shipping-fast me-2"></i>Free Shipping on Orders ₹999+</li>
                         </ul>
@@ -1213,7 +1213,7 @@
                     </div>
                 </div>
                 <div class="footer-bottom">
-                    <p>&copy; {{ date('Y') }} Vault64. All rights reserved. | Premium Racing Collectibles</p>
+                    <p>&copy; {{ date('Y') }} {{ config('app.name', 'VergeFlow') }}. All rights reserved.</p>
                 </div>
             </div>
         </footer>

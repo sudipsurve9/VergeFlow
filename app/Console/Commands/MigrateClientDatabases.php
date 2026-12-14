@@ -264,6 +264,7 @@ class MigrateClientDatabases extends Command
                 'coupons' => '2025_06_30_064325_create_coupons_table',
                 'coupon_usages' => '2025_06_30_064408_create_coupon_usages_table',
                 'recently_viewed' => '2025_07_27_164000_create_recently_viewed_table',
+                'email_configuration' => '2025_12_14_190620_create_email_configuration_table', // TrackMate-style email config
             ];
             
             // Map column-level migrations (table => column => migration)

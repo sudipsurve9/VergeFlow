@@ -20,7 +20,7 @@
                             @foreach($wishlists as $wishlist)
                                 <div class="list-group-item d-flex align-items-center justify-content-between">
                                     <div class="d-flex align-items-center">
-                                        <img src="{{ asset('storage/products/' . ($wishlist->product->image ?? '')) }}" alt="{{ $wishlist->product->name ?? '' }}" class="rounded me-3" style="width:60px;height:60px;object-fit:cover;">
+                                        <img src="{{ $wishlist->product->image_url ?? asset('images/products/placeholder.svg') }}" alt="{{ $wishlist->product->name ?? '' }}" class="rounded me-3" style="width:60px;height:60px;object-fit:cover;">
                                         <div>
                                             <a href="{{ route('products.show', $wishlist->product->slug) }}" class="fw-bold product-title-glow" aria-label="View {{ $wishlist->product->name }}">
                                                 {{ $wishlist->product->name }}

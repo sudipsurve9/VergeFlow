@@ -13,14 +13,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Call the new seeders
         $this->call([
-            UserSeeder::class,
-            CategorySeeder::class,
-            ProductSeeder::class,
+            SuperAdminSeeder::class,
             ApiTypeSeeder::class,
-            Vault64ClientSeeder::class,
-            Vault64HotWheelsSeeder::class,
         ]);
+
+        // Demo catalog data stays local-only. Railway/Railpack may seed on boot.
+        if (!app()->environment('production')) {
+            $this->call([
+                UserSeeder::class,
+                CategorySeeder::class,
+                ProductSeeder::class,
+                Vault64ClientSeeder::class,
+                Vault64HotWheelsSeeder::class,
+            ]);
+        }
     }
 }

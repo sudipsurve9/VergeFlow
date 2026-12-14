@@ -1,0 +1,1 @@
+<section class="sf-hero-room"><div class="container"><h1>{{ $pagePreset['hero_title'] }}</h1><p>{{ $pagePreset['hero_subtitle'] }}</p><div class="room-visual"></div></div></section>

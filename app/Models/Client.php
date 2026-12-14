@@ -40,6 +40,8 @@ class Client extends Model
         'is_active' => 'boolean',
         'subscription_expires_at' => 'datetime',
         'settings' => 'array',
+        'mail_enabled' => 'boolean',
+        'mail_port' => 'integer',
     ];
 
     public function users()
@@ -95,5 +97,39 @@ class Client extends Model
         $settings = $this->settings ?? [];
         data_set($settings, $key, $value);
         $this->update(['settings' => $settings]);
+    }
+
+    /**
+     * Check if client has custom email configuration
+     */
+    public function hasCustomEmailConfig()
+    {
+        return $this->mail_enabled && !empty($this->mail_mailer);
+    }
+
+    /**
+     * Get email configuration array
+     */
+    public function getEmailConfig()
+    {
+        if (!$this->hasCustomEmailConfig()) {
+            return null;
+        }
+
+        return [
+            'mailer' => $this->mail_mailer,
+            'host' => $this->mail_host,
+            'port' => $this->mail_port,
+            'username' => $this->mail_username,
+            'password' => $this->mail_password,
+            'encryption' => $this->mail_encryption,
+            'from' => [
+                'address' => $this->mail_from_address ?? $this->contact_email,
+                'name' => $this->mail_from_name ?? $this->company_name,
+            ],
+            'service' => $this->mail_service,
+            'api_key' => $this->mail_api_key,
+            'domain' => $this->mail_domain,
+        ];
     }
 }

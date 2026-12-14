@@ -16,9 +16,12 @@ class HealthController extends Controller
     public function check()
     {
         try {
-            // Quick database check
             DB::connection('main')->select('SELECT 1');
-            
+
+            if (! is_writable(storage_path())) {
+                throw new \RuntimeException('Storage directory is not writable');
+            }
+
             return response()->json([
                 'status' => 'healthy',
                 'timestamp' => now()->toIso8601String(),
@@ -26,10 +29,44 @@ class HealthController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'status' => 'unhealthy',
-                'error' => 'Database connection failed',
+                'error' => app()->environment('production') ? 'Service unavailable' : $e->getMessage(),
                 'timestamp' => now()->toIso8601String(),
             ], 503);
         }
+    }
+
+    /**
+     * Production readiness probe (ops). Does not affect load-balancer health.
+     */
+    public function ready()
+    {
+        $checks = [];
+        $status = 'ready';
+
+        try {
+            DB::connection('main')->select('SELECT 1');
+            $checks['database'] = 'ok';
+        } catch (\Exception $e) {
+            $checks['database'] = 'failed';
+            $status = 'not_ready';
+        }
+
+        $checks['storage'] = is_writable(storage_path()) ? 'ok' : 'failed';
+        if ($checks['storage'] !== 'ok') {
+            $status = 'not_ready';
+        }
+
+        $mailer = config('mail.default');
+        $checks['mail'] = ($mailer === 'log' || $mailer === 'array') ? 'needs_smtp' : 'ok';
+
+        $checks['queue'] = config('queue.default') === 'database' ? 'ok' : 'sync_only';
+        $checks['stripe'] = filled(config('services.stripe.secret')) ? 'ok' : 'needs_keys';
+
+        return response()->json([
+            'status' => $status,
+            'checks' => $checks,
+            'timestamp' => now()->toIso8601String(),
+        ], $status === 'ready' ? 200 : 503);
     }
 
     /**
@@ -37,6 +74,9 @@ class HealthController extends Controller
      */
     public function detailed()
     {
+        if (app()->environment('production')) {
+            abort(404);
+        }
         $health = [
             'status' => 'healthy',
             'timestamp' => now()->toIso8601String(),

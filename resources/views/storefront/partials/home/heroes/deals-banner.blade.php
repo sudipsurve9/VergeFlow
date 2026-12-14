@@ -1,0 +1,1 @@
+<section class="sf-hero-deals"><div class="container"><h1>{{ $pagePreset['hero_title'] }}</h1><p class="mb-0">{{ $pagePreset['hero_subtitle'] }}</p></div></section>

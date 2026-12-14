@@ -1,5 +1,7 @@
 @extends('layouts.admin')
 
+@section('title', 'Edit Product')
+
 @section('content')
 <div class="row">
     <div class="col-12">
@@ -85,7 +87,7 @@
                         <input type="file" class="form-control @error('image') is-invalid @enderror" id="image" name="image">
                         @if($product->image)
                             <div class="mt-2">
-                                <img src="{{ asset('storage/products/' . $product->image) }}" alt="Current Image" style="width: 120px; height: 120px; object-fit: cover; border-radius: 12px;">
+                                <img src="{{ $product->image_url }}" alt="Current Image" style="width: 120px; height: 120px; object-fit: cover; border-radius: 12px;">
                                 <span class="text-muted ms-2">Current Image</span>
                             </div>
                         @endif

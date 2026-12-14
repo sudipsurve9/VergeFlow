@@ -1,0 +1,1 @@
+<section class="sf-hero-split"><div class="container"><div class="sf-hero-split__visual"><i class="fa-solid fa-bag-shopping"></i></div><div><h1>{{ $pagePreset['hero_title'] }}</h1><p>{{ $pagePreset['hero_subtitle'] }}</p><a href="{{ route('products.index') }}" class="btn btn-accent btn-lg mt-3">Shop now</a></div></div></section>

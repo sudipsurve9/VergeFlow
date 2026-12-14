@@ -36,10 +36,15 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
+        $clientId = \App\Services\TenantContext::clientId();
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'role' => 'user',
+            'client_id' => $clientId,
+            'is_active' => true,
         ]);
 
         event(new Registered($user));

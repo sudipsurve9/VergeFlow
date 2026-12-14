@@ -113,7 +113,7 @@
                                         <input type="text" class="form-control @error('subdomain') is-invalid @enderror" 
                                                id="subdomain" name="subdomain" value="{{ old('subdomain', $client->subdomain) }}" 
                                                placeholder="client">
-                                        <span class="input-group-text">.vault64.com</span>
+                                        <span class="input-group-text">@ {{ parse_url(config('app.url'), PHP_URL_HOST) }}</span>
                                     </div>
                                     @error('subdomain')
                                         <div class="invalid-feedback">{{ $message }}</div>
@@ -207,6 +207,213 @@
                                     @error('address')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Email Configuration -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card border-primary">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0">
+                                            <i class="fas fa-envelope me-2"></i>Email Configuration
+                                            @if($client->mail_enabled)
+                                                <span class="badge bg-success ms-2">Enabled</span>
+                                            @else
+                                                <span class="badge bg-secondary ms-2">Using Global Settings</span>
+                                            @endif
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="mail_enabled" 
+                                                       name="mail_enabled" value="1" 
+                                                       {{ old('mail_enabled', $client->mail_enabled) ? 'checked' : '' }}
+                                                       onchange="toggleEmailConfig()">
+                                                <label class="form-check-label" for="mail_enabled">
+                                                    <strong>Enable Custom Email Configuration</strong>
+                                                </label>
+                                                <div class="form-text">If disabled, company will use global email settings from .env file</div>
+                                            </div>
+                                        </div>
+
+                                        <div id="emailConfigSection" style="display: {{ old('mail_enabled', $client->mail_enabled) ? 'block' : 'none' }};">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="mail_service" class="form-label">Email Service</label>
+                                                        <select class="form-select @error('mail_service') is-invalid @enderror" 
+                                                                id="mail_service" name="mail_service" onchange="updateEmailFields()">
+                                                            <option value="">Select Service</option>
+                                                            <option value="sendgrid" {{ old('mail_service', $client->mail_service) == 'sendgrid' ? 'selected' : '' }}>SendGrid</option>
+                                                            <option value="mailgun" {{ old('mail_service', $client->mail_service) == 'mailgun' ? 'selected' : '' }}>Mailgun</option>
+                                                            <option value="ses" {{ old('mail_service', $client->mail_service) == 'ses' ? 'selected' : '' }}>AWS SES</option>
+                                                            <option value="smtp" {{ old('mail_service', $client->mail_service) == 'smtp' ? 'selected' : '' }}>Custom SMTP</option>
+                                                        </select>
+                                                        @error('mail_service')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="mail_mailer" class="form-label">Mail Driver</label>
+                                                        <input type="text" class="form-control @error('mail_mailer') is-invalid @enderror" 
+                                                               id="mail_mailer" name="mail_mailer" 
+                                                               value="{{ old('mail_mailer', $client->mail_mailer ?? 'smtp') }}" 
+                                                               placeholder="smtp">
+                                                        @error('mail_mailer')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="mail_host" class="form-label">SMTP Host</label>
+                                                        <input type="text" class="form-control @error('mail_host') is-invalid @enderror" 
+                                                               id="mail_host" name="mail_host" 
+                                                               value="{{ old('mail_host', $client->mail_host) }}" 
+                                                               placeholder="smtp.sendgrid.net">
+                                                        @error('mail_host')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label for="mail_port" class="form-label">Port</label>
+                                                        <input type="number" class="form-control @error('mail_port') is-invalid @enderror" 
+                                                               id="mail_port" name="mail_port" 
+                                                               value="{{ old('mail_port', $client->mail_port ?? 587) }}" 
+                                                               placeholder="587">
+                                                        @error('mail_port')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label for="mail_encryption" class="form-label">Encryption</label>
+                                                        <select class="form-select @error('mail_encryption') is-invalid @enderror" 
+                                                                id="mail_encryption" name="mail_encryption">
+                                                            <option value="">None</option>
+                                                            <option value="tls" {{ old('mail_encryption', $client->mail_encryption) == 'tls' ? 'selected' : '' }}>TLS</option>
+                                                            <option value="ssl" {{ old('mail_encryption', $client->mail_encryption) == 'ssl' ? 'selected' : '' }}>SSL</option>
+                                                        </select>
+                                                        @error('mail_encryption')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="mail_username" class="form-label">Username / API Key</label>
+                                                        <input type="text" class="form-control @error('mail_username') is-invalid @enderror" 
+                                                               id="mail_username" name="mail_username" 
+                                                               value="{{ old('mail_username', $client->mail_username) }}" 
+                                                               placeholder="apikey (for SendGrid)">
+                                                        @error('mail_username')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                        <div class="form-text">For SendGrid, use "apikey" as username</div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="mail_password" class="form-label">Password / API Key</label>
+                                                        <input type="password" class="form-control @error('mail_password') is-invalid @enderror" 
+                                                               id="mail_password" name="mail_password" 
+                                                               value="{{ old('mail_password', $client->mail_password) }}" 
+                                                               placeholder="Your API key or password">
+                                                        @error('mail_password')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                        <div class="form-text">Leave empty to keep current password</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="mail_from_address" class="form-label">From Email Address</label>
+                                                        <input type="email" class="form-control @error('mail_from_address') is-invalid @enderror" 
+                                                               id="mail_from_address" name="mail_from_address" 
+                                                               value="{{ old('mail_from_address', $client->mail_from_address ?? $client->contact_email) }}" 
+                                                               placeholder="noreply@company.com">
+                                                        @error('mail_from_address')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="mail_from_name" class="form-label">From Name</label>
+                                                        <input type="text" class="form-control @error('mail_from_name') is-invalid @enderror" 
+                                                               id="mail_from_name" name="mail_from_name" 
+                                                               value="{{ old('mail_from_name', $client->mail_from_name ?? $client->company_name) }}" 
+                                                               placeholder="Company Name">
+                                                        @error('mail_from_name')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="row" id="mailgunFields" style="display: {{ old('mail_service', $client->mail_service) == 'mailgun' ? 'block' : 'none' }};">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="mail_domain" class="form-label">Mailgun Domain</label>
+                                                        <input type="text" class="form-control @error('mail_domain') is-invalid @enderror" 
+                                                               id="mail_domain" name="mail_domain" 
+                                                               value="{{ old('mail_domain', $client->mail_domain) }}" 
+                                                               placeholder="mg.company.com">
+                                                        @error('mail_domain')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            @if($client->mail_enabled)
+                                                <div class="alert alert-info">
+                                                    <i class="fas fa-info-circle me-2"></i>
+                                                    <strong>Email Status:</strong> 
+                                                    @if($client->hasCustomEmailConfig())
+                                                        <span class="text-success">✓ Configured</span>
+                                                    @else
+                                                        <span class="text-warning">⚠ Incomplete Configuration</span>
+                                                    @endif
+                                                </div>
+
+                                                <div class="d-flex gap-2">
+                                                    <form action="{{ route('super_admin.clients.test-email', $client) }}" method="POST" class="d-inline">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-outline-primary" 
+                                                                onclick="return confirm('This will send a test email to your email address (' + '{{ auth()->user()->email }}' + '). Continue?')">
+                                                            <i class="fas fa-paper-plane me-2"></i>Send Test Email
+                                                        </button>
+                                                    </form>
+                                                    <button type="button" class="btn btn-outline-info" onclick="showEmailConfig()">
+                                                        <i class="fas fa-eye me-2"></i>View Configuration
+                                                    </button>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -335,6 +542,64 @@ function deleteClient() {
     new bootstrap.Modal(document.getElementById('deleteModal')).show();
 }
 
+// Toggle email configuration section
+function toggleEmailConfig() {
+    const enabled = document.getElementById('mail_enabled').checked;
+    document.getElementById('emailConfigSection').style.display = enabled ? 'block' : 'none';
+}
+
+// Update email fields based on service selection
+function updateEmailFields() {
+    const service = document.getElementById('mail_service').value;
+    const hostField = document.getElementById('mail_host');
+    const portField = document.getElementById('mail_port');
+    const encryptionField = document.getElementById('mail_encryption');
+    const usernameField = document.getElementById('mail_username');
+    const mailgunFields = document.getElementById('mailgunFields');
+
+    // Show/hide Mailgun domain field
+    mailgunFields.style.display = service === 'mailgun' ? 'block' : 'none';
+
+    // Pre-fill common settings based on service
+    switch(service) {
+        case 'sendgrid':
+            hostField.value = hostField.value || 'smtp.sendgrid.net';
+            portField.value = portField.value || '587';
+            encryptionField.value = encryptionField.value || 'tls';
+            usernameField.value = usernameField.value || 'apikey';
+            break;
+        case 'mailgun':
+            hostField.value = hostField.value || 'smtp.mailgun.org';
+            portField.value = portField.value || '587';
+            encryptionField.value = encryptionField.value || 'tls';
+            break;
+        case 'ses':
+            hostField.value = hostField.value || 'email-smtp.us-east-1.amazonaws.com';
+            portField.value = portField.value || '587';
+            encryptionField.value = encryptionField.value || 'tls';
+            break;
+    }
+}
+
+// Show email configuration in modal
+function showEmailConfig() {
+    const config = {
+        'Mailer': document.getElementById('mail_mailer').value || 'Not set',
+        'Host': document.getElementById('mail_host').value || 'Not set',
+        'Port': document.getElementById('mail_port').value || 'Not set',
+        'Encryption': document.getElementById('mail_encryption').value || 'Not set',
+        'From Email': document.getElementById('mail_from_address').value || 'Not set',
+        'From Name': document.getElementById('mail_from_name').value || 'Not set',
+    };
+
+    let configText = 'Current Email Configuration:\n\n';
+    for (const [key, value] of Object.entries(config)) {
+        configText += `${key}: ${value}\n`;
+    }
+
+    alert(configText);
+}
+
 // Form validation
 document.querySelector('form').addEventListener('submit', function(e) {
     const name = document.getElementById('name').value.trim();
@@ -353,6 +618,18 @@ document.querySelector('form').addEventListener('submit', function(e) {
         e.preventDefault();
         alert('Please enter a valid email address.');
         return false;
+    }
+
+    // Validate email config if enabled
+    if (document.getElementById('mail_enabled').checked) {
+        const mailHost = document.getElementById('mail_host').value.trim();
+        const mailFrom = document.getElementById('mail_from_address').value.trim();
+        
+        if (!mailHost || !mailFrom) {
+            e.preventDefault();
+            alert('Please fill in email host and from address when email is enabled.');
+            return false;
+        }
     }
 });
 </script>

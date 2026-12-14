@@ -1,5 +1,7 @@
 @extends('layouts.super_admin')
 
+@section('title', 'Create Client')
+
 @section('content')
 <div class="container-fluid">
     <div class="row">
@@ -148,7 +150,7 @@
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle"></i>
                             <strong>Note:</strong> An admin user will be automatically created for this client with the email: 
-                            <code>admin@[subdomain].vault64.com</code> and password: <code>password123</code>
+                            Store admin: <code>admin@{{ $client->subdomain ?? 'store' }}.example.com</code> — credentials are emailed when the client is created.
                         </div>
                     </div>
                 </div>

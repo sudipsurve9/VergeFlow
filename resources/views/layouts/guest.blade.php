@@ -108,11 +108,15 @@
 <body>
     <div class="login-container">
         <a href="/" class="login-logo">
-            <img src="{{ asset('logo.png') }}" alt="Vault64 Logo" style="width:180px;height:auto;max-width:100%;object-fit:contain;">
+            <img src="{{ asset('logo.png') }}" alt="{{ config('app.name', 'VergeFlow') }} Logo" style="width:180px;height:auto;max-width:100%;object-fit:contain;">
         </a>
         <div class="login-card">
             <div class="login-title">Sign in to VergeFlow</div>
-            {{ $slot }}
+            @isset($slot)
+                {{ $slot }}
+            @else
+                @yield('content')
+            @endisset
         </div>
     </div>
     </body>

@@ -1,0 +1,1 @@
+<section class="sf-hero-vintage"><div class="container"><h1>{{ $storeLabel }}</h1><p>{{ $pagePreset['hero_subtitle'] }}</p></div></section>

@@ -99,9 +99,12 @@
                                 </div>
                                 
                                 <div class="mb-3" id="clientSection" style="display: none;">
-                                    <label for="client_id" class="form-label">Assign to Client</label>
+                                    <label for="client_id" class="form-label">
+                                        Assign to Client 
+                                        <span class="text-danger" id="clientRequired" style="display: none;">*</span>
+                                    </label>
                                     <select class="form-select @error('client_id') is-invalid @enderror" id="client_id" name="client_id">
-                                        <option value="">Select Client (Optional)</option>
+                                        <option value="">Select Client</option>
                                         @foreach($clients as $client)
                                             <option value="{{ $client->id }}" {{ old('client_id') == $client->id ? 'selected' : '' }}>
                                                 {{ $client->name }} ({{ $client->company_name }})
@@ -111,7 +114,10 @@
                                     @error('client_id')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
-                                    <div class="form-text">Leave empty for system-wide access</div>
+                                    <div class="form-text" id="clientHelpText">
+                                        <span id="adminClientText" style="display: none;"><strong>Required:</strong> Admin users must be assigned to a company.</span>
+                                        <span id="userClientText">Optional: Assign customer to a specific company.</span>
+                                    </div>
                                 </div>
                                 
                                 <div class="mb-3">
@@ -219,16 +225,40 @@
 document.getElementById('role').addEventListener('change', function() {
     const clientSection = document.getElementById('clientSection');
     const clientSelect = document.getElementById('client_id');
+    const clientRequired = document.getElementById('clientRequired');
+    const adminClientText = document.getElementById('adminClientText');
+    const userClientText = document.getElementById('userClientText');
     
     if (this.value === 'admin') {
+        // Admin MUST have client_id (company-level admin)
         clientSection.style.display = 'block';
-        clientSelect.required = false;
+        clientSelect.required = true;
+        clientRequired.style.display = 'inline';
+        adminClientText.style.display = 'inline';
+        userClientText.style.display = 'none';
     } else if (this.value === 'super_admin') {
+        // Super admin should NOT have client_id (system-level)
         clientSection.style.display = 'none';
         clientSelect.value = '';
+        clientSelect.required = false;
+        clientRequired.style.display = 'none';
+        adminClientText.style.display = 'none';
+        userClientText.style.display = 'none';
     } else {
+        // Regular user: client_id is optional
         clientSection.style.display = 'block';
         clientSelect.required = false;
+        clientRequired.style.display = 'none';
+        adminClientText.style.display = 'none';
+        userClientText.style.display = 'inline';
+    }
+});
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const roleSelect = document.getElementById('role');
+    if (roleSelect.value) {
+        roleSelect.dispatchEvent(new Event('change'));
     }
 });
 

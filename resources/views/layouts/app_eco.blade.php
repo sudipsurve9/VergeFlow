@@ -9,6 +9,7 @@
     <link rel="dns-prefetch" href="//fonts.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;600;700&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" crossorigin="anonymous">
+    @include('layouts.partials.storefront-core')
     <style>
         :root {
             --eco-green: #2E8B57;
@@ -510,5 +511,6 @@
             </div>
         </div>
     </div>
+    @include('layouts.partials.storefront-core-scripts')
 </body>
 </html> 

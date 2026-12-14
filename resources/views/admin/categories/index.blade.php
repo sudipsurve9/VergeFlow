@@ -49,13 +49,13 @@
                                     <tr>
                                         <td>{{ $category->id }}</td>
                                         <td>
-                                            @if($category->image)
-                                                <img src="{{ asset('storage/' . $category->image) }}" 
-                                                     alt="{{ $category->name }}" 
-                                                     class="img-thumbnail" 
-                                                     style="max-width: 60px; max-height: 60px;" aria-label="Category image for {{ $category->name }}">
+                                            @if($category->image_url)
+                                                <img src="{{ $category->image_url }}"
+                                                     alt="{{ $category->name }}"
+                                                     class="img-thumbnail"
+                                                     style="width: 56px; height: 56px; object-fit: cover;" aria-label="Category image for {{ $category->name }}">
                                             @else
-                                                <div class="bg-light text-center p-2" style="width: 60px; height: 60px;">
+                                                <div class="bg-light text-center p-2 rounded" style="width: 56px; height: 56px;">
                                                     <i class="fas fa-image text-muted"></i>
                                                 </div>
                                             @endif

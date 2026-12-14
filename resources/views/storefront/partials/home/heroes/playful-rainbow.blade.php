@@ -1,0 +1,1 @@
+<section class="sf-hero-kids"><div class="container"><h1><i class="fa-solid fa-star me-2"></i>{{ $pagePreset['hero_title'] }}</h1><p>{{ $pagePreset['hero_subtitle'] }}</p></div></section>

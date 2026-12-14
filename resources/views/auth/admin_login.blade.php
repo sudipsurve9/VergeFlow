@@ -3,116 +3,74 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login - Vault64</title>
+    <title>Store Admin Login — {{ config('app.name', 'VergeFlow') }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        * { box-sizing: border-box; }
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .login-card {
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
-            overflow: hidden;
-            max-width: 400px;
-            width: 100%;
-        }
-        .login-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 2rem;
-            text-align: center;
-        }
-        .login-header h3 {
             margin: 0;
-            font-weight: 600;
+            min-height: 100vh;
+            font-family: Inter, system-ui, sans-serif;
+            display: grid;
+            grid-template-columns: 1fr 480px;
+            background: #f4f6fb;
         }
-        .login-header p {
-            margin: 0.5rem 0 0 0;
-            opacity: 0.9;
+        .brand-pane {
+            background: linear-gradient(160deg, #0f172a 0%, #312e81 55%, #4f46e5 100%);
+            color: #fff;
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
         }
-        .login-body {
-            padding: 2rem;
+        .brand-mark {
+            width: 48px; height: 48px; border-radius: 12px;
+            display: grid; place-items: center;
+            background: rgba(255,255,255,.15);
+            font-weight: 700;
         }
-        .form-control {
-            border-radius: 10px;
-            border: 2px solid #e9ecef;
-            padding: 0.75rem 1rem;
-            transition: all 0.3s ease;
-        }
-        .form-control:focus {
-            border-color: #667eea;
-            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
-        }
-        .btn-login {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
-            border-radius: 10px;
-            padding: 0.75rem 2rem;
-            font-weight: 600;
-            transition: all 0.3s ease;
-        }
-        .btn-login:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
-        }
-        .input-group-text {
-            background: transparent;
-            border: 2px solid #e9ecef;
-            border-right: none;
-            border-radius: 10px 0 0 10px;
-        }
-        .input-group .form-control {
-            border-left: none;
-            border-radius: 0 10px 10px 0;
-        }
-        .alert {
-            border-radius: 10px;
-            border: none;
-        }
-        .back-link {
-            color: white;
-            text-decoration: none;
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            padding: 0.5rem 1rem;
-            border-radius: 25px;
-            background: rgba(255,255,255,0.2);
-            backdrop-filter: blur(10px);
-            transition: all 0.3s ease;
-        }
-        .back-link:hover {
-            background: rgba(255,255,255,0.3);
-            color: white;
+        .brand-pane h1 { font-size: 2.4rem; letter-spacing: -.03em; margin: 1.5rem 0 .75rem; }
+        .brand-pane p { max-width: 420px; color: rgba(255,255,255,.78); }
+        .login-pane { display: flex; align-items: center; justify-content: center; padding: 2rem; }
+        .login-card { width: 100%; max-width: 380px; }
+        .login-card h2 { font-weight: 700; letter-spacing: -.02em; }
+        .form-control, .input-group-text { min-height: 46px; border-radius: 10px; border-color: #e6e8ef; }
+        .input-group-text { border-right: 0; background: #fff; }
+        .input-group .form-control { border-left: 0; border-radius: 0 10px 10px 0; }
+        .input-group-text { border-radius: 10px 0 0 10px; }
+        .btn-login { background: #4f46e5; border: 0; border-radius: 10px; font-weight: 600; min-height: 46px; }
+        .btn-login:hover { background: #4338ca; }
+        a { color: #4f46e5; }
+        .back-link { color: rgba(255,255,255,.85); text-decoration: none; font-weight: 600; }
+        @media (max-width: 900px) {
+            body { grid-template-columns: 1fr; }
+            .brand-pane { min-height: 220px; padding: 1.5rem; }
         }
     </style>
 </head>
 <body>
-    <a href="{{ route('home') }}" class="back-link">
-        <i class="fas fa-arrow-left me-2"></i>Back to Site
-    </a>
-
-    <div class="login-card">
-        <div class="login-header">
-            <i class="fas fa-user-shield fa-3x mb-3"></i>
-            <h3>Admin Portal</h3>
-            <p>Access your store management dashboard</p>
+    <div class="brand-pane">
+        <div>
+            <a href="{{ route('home') }}" class="back-link"><i class="fas fa-arrow-left me-2"></i>Back to site</a>
+            <div class="brand-mark mt-4">VF</div>
+            <h1>Store admin</h1>
+            <p>Manage products, orders, customers, and store settings from one workspace.</p>
         </div>
-        
-        <div class="login-body">
+        <small>VergeFlow commerce</small>
+    </div>
+    <div class="login-pane">
+        <div class="login-card">
+            <h2 class="mb-1">Sign in</h2>
+            <p class="text-muted mb-4">Use your store admin email and password.</p>
+
             @if(session('error'))
                 <div class="alert alert-danger alert-dismissible fade show" role="alert">
                     {{ session('error') }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             @endif
-
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     {{ session('success') }}
@@ -122,64 +80,44 @@
 
             <form method="POST" action="{{ route('admin.login') }}">
                 @csrf
-                
                 <div class="mb-3">
-                    <label for="email" class="form-label">Email Address</label>
+                    <label for="email" class="form-label fw-semibold">Email</label>
                     <div class="input-group">
-                        <span class="input-group-text">
-                            <i class="fas fa-envelope"></i>
-                        </span>
-                        <input type="email" class="form-control @error('email') is-invalid @enderror" 
+                        <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                        <input type="email" class="form-control @error('email') is-invalid @enderror"
                                id="email" name="email" value="{{ old('email') }}" required autofocus>
                     </div>
                     @error('email')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
                     @enderror
                 </div>
-
                 <div class="mb-3">
-                    <label for="password" class="form-label">Password</label>
+                    <label for="password" class="form-label fw-semibold">Password</label>
                     <div class="input-group">
-                        <span class="input-group-text">
-                            <i class="fas fa-lock"></i>
-                        </span>
-                        <input type="password" class="form-control @error('password') is-invalid @enderror" 
+                        <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                        <input type="password" class="form-control @error('password') is-invalid @enderror"
                                id="password" name="password" required>
                     </div>
                     @error('password')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
                     @enderror
                 </div>
-
                 <div class="mb-3 form-check">
                     <input type="checkbox" class="form-check-input" id="remember" name="remember">
-                    <label class="form-check-label" for="remember">
-                        Remember me
-                    </label>
+                    <label class="form-check-label" for="remember">Remember me</label>
                 </div>
-
-                <button type="submit" class="btn btn-primary btn-login w-100">
-                    <i class="fas fa-sign-in-alt me-2"></i>Login to Admin Portal
-                </button>
+                <button type="submit" class="btn btn-primary btn-login w-100">Sign in to store admin</button>
             </form>
-
-            <div class="text-center mt-4">
-                <a href="{{ route('password.request') }}" class="text-muted text-decoration-none">
-                    <i class="fas fa-key me-1"></i>Forgot your password?
-                </a>
+            <div class="text-center mt-3">
+                <a href="{{ route('password.request') }}" class="text-muted text-decoration-none">Forgot password?</a>
             </div>
-
             <hr class="my-4">
-
             <div class="text-center">
-                <p class="text-muted mb-2">Need super admin access?</p>
-                <a href="{{ route('super_admin.login') }}" class="btn btn-outline-secondary btn-sm">
-                    <i class="fas fa-crown me-1"></i>Super Admin Login
-                </a>
+                <p class="text-muted mb-2">Need platform access?</p>
+                <a href="{{ route('super_admin.login') }}" class="btn btn-outline-secondary btn-sm">Super admin login</a>
             </div>
         </div>
     </div>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
-</html> 
+</html>

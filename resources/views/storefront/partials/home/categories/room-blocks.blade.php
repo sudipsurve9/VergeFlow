@@ -1,0 +1,1 @@
+<section class="container"><div class="sf-section-head"><h2>Categories</h2></div><div class="sf-cats-rooms">@foreach($homeCategories as $category)<a href="{{ route('products.index', ['category' => $category->slug]) }}">{{ $category->name }} <small>({{ $category->products_count }})</small></a>@endforeach</div></section>

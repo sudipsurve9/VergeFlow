@@ -9,25 +9,22 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Notifications\OrderStatusChanged;
+use App\Services\TenantContext;
+use App\Services\ShiprocketService;
 
 class OrderController extends Controller
 {
+    protected function tenantConnection(): string
+    {
+        return TenantContext::connectionName();
+    }
+
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        // Get current client's database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        
-        // Use client database if no client_id (orders don't exist in main db)
-        if (!$clientId) {
-            \Log::warning('User has no client_id, defaulting to client connection for orders');
-            $connection = 'client';
-        } else {
-            $connection = "client_{$clientId}";
-        }
+        $connection = $this->tenantConnection();
         
         try {
             $orders = Order::on($connection)->with(['user', 'items.product', 'payment'])
@@ -69,16 +66,7 @@ class OrderController extends Controller
      */
     public function show($id)
     {
-        // Get current client's database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        
-        // Use client database if no client_id
-        if (!$clientId) {
-            $connection = 'client';
-        } else {
-            $connection = "client_{$clientId}";
-        }
+        $connection = $this->tenantConnection();
         
         try {
             $order = Order::on($connection)->with([
@@ -103,21 +91,12 @@ class OrderController extends Controller
      */
     public function invoice($id)
     {
-        // Get current client's database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        
-        // Use client database if no client_id
-        if (!$clientId) {
-            $connection = 'client';
-        } else {
-            $connection = "client_{$clientId}";
-        }
+        $connection = $this->tenantConnection();
         
         try {
             $order = Order::on($connection)->with([
                 'user', 'items.product', 'payment'
-            ])->findOrFail($order->id);
+            ])->findOrFail($id);
         } catch (\Exception $e) {
             \Log::error('Admin Orders invoice error: ' . $e->getMessage());
             return redirect()->route('admin.orders.index')
@@ -132,16 +111,7 @@ class OrderController extends Controller
      */
     public function edit($id)
     {
-        // Get current client's database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        
-        // Use client database if no client_id
-        if (!$clientId) {
-            $connection = 'client';
-        } else {
-            $connection = "client_{$clientId}";
-        }
+        $connection = $this->tenantConnection();
         
         try {
             $order = Order::on($connection)->with([
@@ -176,16 +146,7 @@ class OrderController extends Controller
             'discount_amount' => 'nullable|numeric|min:0',
         ]);
 
-        // Get current client's database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        
-        // Use client database if no client_id
-        if (!$clientId) {
-            $connection = 'client';
-        } else {
-            $connection = "client_{$clientId}";
-        }
+        $connection = $this->tenantConnection();
         
         try {
             $order = Order::on($connection)->findOrFail($id);
@@ -245,16 +206,7 @@ class OrderController extends Controller
      */
     public function cancel($id)
     {
-        // Get current client's database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        
-        // Use client database if no client_id
-        if (!$clientId) {
-            $connection = 'client';
-        } else {
-            $connection = "client_{$clientId}";
-        }
+        $connection = $this->tenantConnection();
         
         try {
             $order = Order::on($connection)->findOrFail($id);
@@ -298,16 +250,7 @@ class OrderController extends Controller
      */
     public function refund(Request $request, $id)
     {
-        // Get current client's database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        
-        // Use client database if no client_id
-        if (!$clientId) {
-            $connection = 'client';
-        } else {
-            $connection = "client_{$clientId}";
-        }
+        $connection = $this->tenantConnection();
         
         try {
             $order = Order::on($connection)->findOrFail($id);
@@ -325,6 +268,24 @@ class OrderController extends Controller
         if ($order->status !== 'delivered') {
             return redirect()->route('admin.orders.show', $order->id)
                 ->with('error', 'Only delivered orders can be refunded.');
+        }
+
+        if ($order->payment_method === 'stripe' && $order->payment && $order->payment->transaction_id) {
+            $secret = ApiIntegrationService::stripeSecret(TenantContext::clientId());
+            if ($secret) {
+                try {
+                    \Stripe\Stripe::setApiKey($secret);
+                    \Stripe\Refund::create([
+                        'payment_intent' => $order->payment->transaction_id,
+                        'amount' => (int) round($request->refund_amount * 100),
+                    ]);
+                } catch (\Throwable $e) {
+                    \Log::error('Stripe refund failed: '.$e->getMessage());
+
+                    return redirect()->route('admin.orders.show', $order->id)
+                        ->with('error', 'Stripe refund failed: '.$e->getMessage());
+                }
+            }
         }
 
         DB::transaction(function () use ($order, $request) {
@@ -355,15 +316,7 @@ class OrderController extends Controller
      */
     public function updateStatus(Request $request, $id)
     {
-        // Get current client's database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        
-        if (!$clientId) {
-            $connection = 'client';
-        } else {
-            $connection = "client_{$clientId}";
-        }
+        $connection = $this->tenantConnection();
         
         try {
             $order = Order::on($connection)->findOrFail($id);
@@ -402,15 +355,7 @@ class OrderController extends Controller
      */
     public function placeShiprocketOrder($id)
     {
-        // Get current client's database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        
-        if (!$clientId) {
-            $connection = 'client';
-        } else {
-            $connection = "client_{$clientId}";
-        }
+        $connection = $this->tenantConnection();
         
         try {
             $order = Order::on($connection)->with(['user', 'items.product'])->findOrFail($id);
@@ -420,9 +365,8 @@ class OrderController extends Controller
                 ->with('error', 'Order not found.');
         }
 
-        // TODO: Implement Shiprocket API integration
-        return redirect()->route('admin.orders.show', $order->id)
-            ->with('info', 'Shiprocket integration coming soon.');
+        // Shiprocket integration delegates to placeOnShiprocket().
+        return $this->placeOnShiprocket($id);
     }
 
     /**
@@ -430,15 +374,7 @@ class OrderController extends Controller
      */
     public function getShiprocketCouriers($id)
     {
-        // Get current client's database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        
-        if (!$clientId) {
-            $connection = 'client';
-        } else {
-            $connection = "client_{$clientId}";
-        }
+        $connection = $this->tenantConnection();
         
         try {
             $order = Order::on($connection)->findOrFail($id);
@@ -447,11 +383,7 @@ class OrderController extends Controller
             return response()->json(['success' => false, 'message' => 'Order not found.']);
         }
 
-        // TODO: Implement Shiprocket courier API integration
-        return response()->json([
-            'success' => false,
-            'message' => 'Shiprocket courier integration coming soon.'
-        ]);
+        return $this->checkShiprocketCouriers($id);
     }
 
     /**
@@ -482,9 +414,30 @@ class OrderController extends Controller
 
         $orders = $query->orderBy('created_at', 'desc')->get();
 
-        // TODO: Implement export logic based on format
-        return redirect()->route('admin.orders.index')
-            ->with('info', 'Export feature will be implemented soon.');
+        $filename = 'orders_export_'.now()->format('Y_m_d_H_i_s').'.csv';
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ];
+
+        $callback = function () use ($orders) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['Order ID', 'Order Number', 'Customer', 'Status', 'Payment', 'Total', 'Created At']);
+            foreach ($orders as $order) {
+                fputcsv($file, [
+                    $order->id,
+                    $order->order_number ?? $order->id,
+                    $order->user->name ?? '',
+                    $order->status,
+                    $order->payment_status ?? optional($order->payment)->status,
+                    $order->total_amount,
+                    $order->created_at?->format('Y-m-d H:i:s'),
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
     /**
@@ -494,6 +447,9 @@ class OrderController extends Controller
     {
         $order = \App\Models\Order::with(['user', 'items.product', 'payment', 'shippingAddress'])->findOrFail($id);
         $shiprocket = new \App\Services\ShiprocketService();
+        if (!config('services.shiprocket.email') && !\App\Models\ApiIntegration::where('type', 'shiprocket')->exists()) {
+            return redirect()->route('admin.orders.show', $order)->with('error', 'Shiprocket credentials are not configured.');
+        }
         $result = $shiprocket->createOrder($order);
         if ($result && isset($result['awb_code'])) {
             $order->tracking_number = $result['awb_code'];

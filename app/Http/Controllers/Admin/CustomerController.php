@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Order;
-use App\Models\Address;
+use App\Services\ClientMailService;
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class CustomerController extends Controller
 {
@@ -47,11 +50,16 @@ class CustomerController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        // Create user account
+        $temporaryPassword = Str::password(12);
+        $clientId = TenantContext::clientId();
+
         $user = \App\Models\User::create([
             'name' => $request->first_name . ' ' . $request->last_name,
             'email' => $request->email,
-            'password' => Hash::make('password123'), // Default password
+            'password' => Hash::make($temporaryPassword),
+            'role' => 'user',
+            'client_id' => $clientId,
+            'is_active' => true,
         ]);
 
         // Create customer profile
@@ -63,11 +71,14 @@ class CustomerController extends Controller
             'date_of_birth' => $request->date_of_birth,
             'gender' => $request->gender,
             'is_active' => $request->has('is_active'),
+            'client_id' => $clientId,
             'notes' => $request->notes,
         ]);
 
+        $this->sendCredentialsEmail($user->email, $user->name, $temporaryPassword, 'Your VergeFlow account has been created.');
+
         return redirect()->route('admin.customers.index')
-            ->with('success', 'Customer created successfully. Default password: password123');
+            ->with('success', 'Customer created. Login credentials were emailed to '.$user->email);
     }
 
     /**
@@ -181,11 +192,18 @@ class CustomerController extends Controller
      */
     public function resetPassword(Customer $customer)
     {
-        $newPassword = 'password123';
+        $newPassword = Str::password(12);
         $customer->user->update(['password' => Hash::make($newPassword)]);
-        
+
+        $this->sendCredentialsEmail(
+            $customer->user->email,
+            $customer->user->name,
+            $newPassword,
+            'Your password has been reset by the store administrator.'
+        );
+
         return redirect()->route('admin.customers.show', $customer)
-            ->with('success', 'Password reset successfully. New password: ' . $newPassword);
+            ->with('success', 'Password reset. New credentials were emailed to '.$customer->user->email);
     }
 
     /**
@@ -251,8 +269,47 @@ class CustomerController extends Controller
 
         $customers = $query->orderBy('created_at', 'desc')->get();
 
-        // TODO: Implement export logic based on format
-        return redirect()->route('admin.customers.index')
-            ->with('info', 'Export feature will be implemented soon.');
+        $filename = 'customers_export_'.now()->format('Y_m_d_H_i_s').'.csv';
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ];
+
+        $callback = function () use ($customers) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['ID', 'Name', 'Email', 'Phone', 'Orders', 'Active', 'Created At']);
+            foreach ($customers as $customer) {
+                fputcsv($file, [
+                    $customer->id,
+                    trim(($customer->first_name ?? '').' '.($customer->last_name ?? '')),
+                    $customer->user->email ?? '',
+                    $customer->phone,
+                    $customer->orders->count(),
+                    $customer->is_active ? 'Yes' : 'No',
+                    $customer->created_at?->format('Y-m-d H:i:s'),
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    private function sendCredentialsEmail(string $email, string $name, string $password, string $intro): void
+    {
+        $client = TenantContext::client();
+        app(ClientMailService::class)->configureForClient($client);
+
+        try {
+            Mail::raw(
+                "{$intro}\n\nEmail: {$email}\nPassword: {$password}\n\nPlease sign in and change your password.",
+                function ($message) use ($email, $name) {
+                    $message->to($email, $name)
+                        ->subject(config('app.name').': Your account credentials');
+                }
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

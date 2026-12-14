@@ -11,6 +11,11 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
+    public function apiUser(Request $request)
+    {
+        return $request->user();
+    }
+
     /**
      * Display the user's profile.
      */

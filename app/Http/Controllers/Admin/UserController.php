@@ -17,13 +17,25 @@ class UserController extends Controller
     public function index()
     {
         $user = auth()->user();
+        
+        // Always exclude super_admin users from admin panel
+        // Even if current user is super_admin, they should only see company-level users here
+        // Super admin users should only be visible in /super-admin/users
+        
         if ($user->isSuperAdmin()) {
-            $users = User::orderByDesc('created_at')->paginate(15);
+            // Super admin viewing admin panel: show all users EXCEPT super_admin users
+            // They can see users from all companies, but not other super admins
+            $users = User::where('role', '!=', 'super_admin')
+                ->orderByDesc('created_at')
+                ->paginate(15);
         } else {
+            // Company admin: only show users from their company, excluding super_admin
             $users = User::where('client_id', $user->client_id)
                 ->where('role', '!=', 'super_admin')
-                ->orderByDesc('created_at')->paginate(15);
+                ->orderByDesc('created_at')
+                ->paginate(15);
         }
+        
         return view('admin.users.index', compact('users'));
     }
 
@@ -52,7 +64,15 @@ class UserController extends Controller
             'role' => 'required|in:user,admin',
         ]);
         $validated['password'] = Hash::make($validated['password']);
-        User::create($validated);
+        $validated['client_id'] = auth()->user()->client_id;
+        $validated['is_active'] = true;
+
+        if ($validated['role'] === 'admin') {
+            User::on('main')->create($validated);
+        } else {
+            User::create($validated);
+        }
+
         return redirect()->route('admin.users.index')->with('success', 'User created successfully.');
     }
 

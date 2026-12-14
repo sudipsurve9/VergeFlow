@@ -9,68 +9,72 @@ use App\Models\User;
 use App\Models\Category;
 use Illuminate\Support\Facades\DB;
 use App\Models\OrderStatusHistory;
+use App\Services\TenantContext;
 
 class AdminController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('auth');
-        $this->middleware('admin');
+        $this->middleware('auth')->except('gateway');
+        $this->middleware('admin')->except('gateway');
+    }
+
+    public function gateway()
+    {
+        if (auth()->check() && auth()->user()->isAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        return redirect()->route('admin.login');
     }
 
     public function dashboard()
     {
-        // Debug database connection
-        $user = auth()->user();
-        $clientId = $user->client_id;
-        $defaultConnection = config('database.default');
-        
-        \Log::info('Dashboard Debug', [
-            'user_id' => $user->id,
-            'client_id' => $clientId,
-            'default_connection' => $defaultConnection,
-            'session_client_id' => session('current_client_id'),
-        ]);
-        
-        // Use client database directly
-        $connection = 'client';
-        
-        // Test database connection first
         try {
-            $testConnection = \DB::connection($connection)->getPdo();
-            \Log::info('Database connection successful', ['connection' => $connection]);
-        } catch (\Exception $e) {
-            \Log::error('Database connection failed: ' . $e->getMessage());
+            $connection = TenantContext::connectionName();
+        } catch (\Throwable $e) {
+            \Log::error('Dashboard tenant connection failed: ' . $e->getMessage());
+            return view('admin.dashboard', [
+                'stats' => [
+                    'total_orders' => 0,
+                    'total_products' => 0,
+                    'total_users' => 0,
+                    'total_revenue' => 0,
+                    'pending_orders' => 0,
+                    'low_stock_products' => 0,
+                    'total_categories' => 0,
+                    'total_reviews' => 0,
+                    'total_coupons' => 0,
+                    'active_api_integrations' => 0,
+                ],
+                'recent_orders' => collect(),
+                'top_products' => collect(),
+            ])->with('error', 'Select a store to view the dashboard.');
         }
-        
+
         try {
-            // Get raw counts with detailed logging
             $totalOrders = \DB::connection($connection)->table('orders')->count();
             $totalProducts = \DB::connection($connection)->table('products')->count();
-            $totalUsers = \DB::connection($connection)->table('users')->where('role', 'user')->count();
+            $totalUsers = \Schema::connection($connection)->hasTable('users')
+                ? \DB::connection($connection)->table('users')->where('role', 'user')->count()
+                : 0;
             $totalRevenue = \DB::connection($connection)->table('orders')->where('payment_status', 'paid')->sum('total_amount') ?? 0;
             $pendingOrders = \DB::connection($connection)->table('orders')->where('status', 'pending')->count();
             $lowStockProducts = \DB::connection($connection)->table('products')->where('stock_quantity', '<', 10)->count();
-            
-            \Log::info('Dashboard raw queries', [
-                'total_orders' => $totalOrders,
-                'total_products' => $totalProducts,
-                'total_users' => $totalUsers,
-                'total_revenue' => $totalRevenue,
-                'pending_orders' => $pendingOrders,
-                'low_stock_products' => $lowStockProducts,
-            ]);
-            
-            // Get additional counts for Module Overview
-            $totalCategories = \DB::connection($connection)->table('categories')->count();
-            $totalReviews = 0; // No reviews table yet
-            $totalCoupons = 0; // No coupons table yet
-            
-            // System status - check API integrations (Stripe, Shiprocket, etc.)
+            $totalCategories = \Schema::connection($connection)->hasTable('categories')
+                ? \DB::connection($connection)->table('categories')->count()
+                : 0;
+            $totalReviews = \Schema::connection($connection)->hasTable('product_reviews')
+                ? \DB::connection($connection)->table('product_reviews')->count()
+                : 0;
+            $totalCoupons = \Schema::connection($connection)->hasTable('coupons')
+                ? \DB::connection($connection)->table('coupons')->count()
+                : 0;
+
             $activeApiIntegrations = 0;
             if (config('services.stripe.key')) $activeApiIntegrations++;
             if (config('shiprocket.api_key')) $activeApiIntegrations++;
-            
+
             $stats = [
                 'total_orders' => $totalOrders,
                 'total_products' => $totalProducts,
@@ -85,8 +89,6 @@ class AdminController extends Controller
             ];
         } catch (\Exception $e) {
             \Log::error('Dashboard query error: ' . $e->getMessage());
-            \Log::error('Dashboard query stack trace: ' . $e->getTraceAsString());
-            // Fallback to empty stats
             $stats = [
                 'total_orders' => 0,
                 'total_products' => 0,
@@ -103,7 +105,7 @@ class AdminController extends Controller
 
         try {
             $recent_orders = \DB::connection($connection)->table('orders')
-                ->join('users', 'orders.user_id', '=', 'users.id')
+                ->leftJoin('users', 'orders.user_id', '=', 'users.id')
                 ->select('orders.*', 'users.name as user_name')
                 ->orderBy('orders.created_at', 'desc')
                 ->limit(5)
@@ -115,7 +117,6 @@ class AdminController extends Controller
             $top_products = collect();
         }
 
-        \Log::info('Final dashboard stats', $stats);
         return view('admin.dashboard', compact('stats', 'recent_orders', 'top_products'));
     }
 

@@ -32,7 +32,7 @@
                                         <i class="fas {{ $customer->is_active ? 'fa-toggle-off' : 'fa-toggle-on' }}"></i> {{ $customer->is_active ? 'Deactivate' : 'Activate' }}
                                     </button>
                                 </form>
-                                <form action="{{ route('admin.customers.reset-password', $customer) }}" method="POST" style="display:inline;" onsubmit="return confirm('Reset password to default (password123)?')">
+                                <form action="{{ route('admin.customers.reset-password', $customer) }}" method="POST" style="display:inline;" onsubmit="return confirm('Send a new random password to this customer by email?')">
                                     @csrf
                                     @method('PUT')
                                     <button type="submit" class="btn btn-sm btn-warning mb-1"><i class="fas fa-key"></i> Reset Password</button>

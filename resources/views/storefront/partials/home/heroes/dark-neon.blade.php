@@ -1,0 +1,1 @@
+<section class="sf-hero-neon"><div class="container text-center"><h1>{{ $pagePreset['hero_title'] }}</h1><p>{{ $pagePreset['hero_subtitle'] }}</p></div></section>

@@ -112,23 +112,13 @@
                                             <input type="checkbox" name="products[]" value="{{ $product->id }}" class="product-checkbox" aria-label="Select {{ $product->name }}">
                                         </td>
                                         <td>
-                                            @if($product->images)
-                                                @php
-                                                    $images = json_decode($product->images, true);
-                                                    $firstImage = $images[0] ?? null;
-                                                @endphp
-                                                @if($firstImage)
-                                                    <img src="{{ asset('storage/' . $firstImage) }}" 
-                                                         alt="{{ $product->name }}" 
-                                                         class="img-thumbnail" 
-                                                         style="max-width: 60px; max-height: 60px;" aria-label="Product image for {{ $product->name }}">
-                                                @else
-                                                    <div class="bg-light text-center p-2" style="width: 60px; height: 60px;">
-                                                        <i class="fas fa-image text-muted"></i>
-                                                    </div>
-                                                @endif
+                                            @if($product->image_url)
+                                                <img src="{{ $product->image_url }}"
+                                                     alt="{{ $product->name }}"
+                                                     class="img-thumbnail"
+                                                     style="width: 56px; height: 56px; object-fit: cover;" aria-label="Product image for {{ $product->name }}">
                                             @else
-                                                <div class="bg-light text-center p-2" style="width: 60px; height: 60px;">
+                                                <div class="bg-light text-center p-2 rounded" style="width: 56px; height: 56px;">
                                                     <i class="fas fa-image text-muted"></i>
                                                 </div>
                                             @endif
@@ -357,12 +347,3 @@
     });
 </script>
 @endpush 
-
-<style>
-.text-muted {
-    color: #b3b3b3 !important;
-}
-[data-theme="light"] .text-muted {
-    color: #555 !important;
-}
-</style> 

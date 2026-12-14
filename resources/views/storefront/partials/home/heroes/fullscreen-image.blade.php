@@ -1,0 +1,1 @@
+<section class="sf-hero-fullscreen"><div class="container"><h1>{{ $pagePreset['hero_title'] }}</h1><p>{{ $pagePreset['hero_subtitle'] }}</p><a href="{{ route('products.index') }}" class="btn btn-light btn-lg mt-3">Explore</a></div></section>

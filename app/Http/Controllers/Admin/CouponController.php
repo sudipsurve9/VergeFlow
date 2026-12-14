@@ -55,54 +55,56 @@ class CouponController extends Controller
 
         $validated['is_active'] = $request->has('is_active');
         $validated['first_time_only'] = $request->has('first_time_only');
+        $validated['status'] = $validated['is_active'] ? 'active' : 'inactive';
+        $validated['client_id'] = \App\Services\TenantContext::clientId();
 
-        \App\Models\Coupon::create($validated);
+        Coupon::create($validated);
 
         return redirect()->route('admin.coupons.index')->with('success', 'Coupon created successfully!');
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show($id)
     {
-        //
+        return redirect()->route('admin.coupons.edit', $id);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function edit($id)
     {
-        //
+        $coupon = Coupon::findOrFail($id);
+        return view('admin.coupons.edit', compact('coupon'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, $id)
     {
-        //
+        $coupon = Coupon::findOrFail($id);
+        $validated = $request->validate([
+            'code' => 'required|string|max:50|unique:coupons,code,' . $coupon->id,
+            'name' => 'required|string|max:100',
+            'description' => 'nullable|string',
+            'type' => 'required|in:percentage,fixed,free_shipping',
+            'value' => 'required|numeric|min:0',
+            'minimum_amount' => 'nullable|numeric|min:0',
+            'maximum_discount' => 'nullable|numeric|min:0',
+            'usage_limit' => 'nullable|integer|min:0',
+            'usage_limit_per_user' => 'nullable|integer|min:1',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'is_active' => 'nullable|boolean',
+            'first_time_only' => 'nullable|boolean',
+        ]);
+
+        $validated['is_active'] = $request->has('is_active');
+        $validated['first_time_only'] = $request->has('first_time_only');
+        $validated['status'] = $validated['is_active'] ? 'active' : 'inactive';
+
+        $coupon->update($validated);
+
+        return redirect()->route('admin.coupons.index')->with('success', 'Coupon updated successfully!');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function destroy($id)
     {
-        //
+        Coupon::findOrFail($id)->delete();
+        return redirect()->route('admin.coupons.index')->with('success', 'Coupon deleted successfully!');
     }
 }

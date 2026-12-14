@@ -1,5 +1,7 @@
 @extends('layouts.super_admin')
 
+@section('title', 'Clients')
+
 @section('content')
 <div class="container-fluid">
     <div class="row">
@@ -26,6 +28,7 @@
                                 <th>Contact</th>
                                 <th>Domain</th>
                                 <th>Stats</th>
+                                <th>Email</th>
                                 <th>Status</th>
                                 <th>Created</th>
                                 <th>Actions</th>
@@ -52,7 +55,7 @@
                                     @if($client->domain)
                                         <a href="http://{{ $client->domain }}" target="_blank">{{ $client->domain }}</a>
                                     @elseif($client->subdomain)
-                                        <a href="http://{{ $client->subdomain }}.vault64.com" target="_blank">{{ $client->subdomain }}.vault64.com</a>
+                                        <a href="{{ rtrim(config('app.url'), '/') }}" target="_blank">{{ $client->subdomain }} · {{ parse_url(config('app.url'), PHP_URL_HOST) }}</a>
                                     @else
                                         <span class="text-muted">No domain</span>
                                     @endif
@@ -72,6 +75,20 @@
                                             <small class="text-muted">Orders</small>
                                         </div>
                                     </div>
+                                </td>
+                                <td>
+                                    @if($client->mail_enabled && $client->hasCustomEmailConfig())
+                                        <span class="badge bg-success" title="Custom email configured">
+                                            <i class="fas fa-envelope"></i> Configured
+                                        </span>
+                                        @if($client->mail_from_address)
+                                            <br><small class="text-muted">{{ $client->mail_from_address }}</small>
+                                        @endif
+                                    @else
+                                        <span class="badge bg-secondary" title="Using global email settings">
+                                            <i class="fas fa-envelope-open"></i> Global
+                                        </span>
+                                    @endif
                                 </td>
                                 <td>
                                     <span class="badge badge-{{ $client->is_active ? 'success' : 'danger' }}">

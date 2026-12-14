@@ -87,19 +87,39 @@ class User extends Authenticatable
         return $this->hasMany(CartItem::class);
     }
 
+    /**
+     * Check if user is admin (includes both company admin and super admin)
+     * For backward compatibility
+     */
     public function isAdmin()
     {
         return $this->role === 'admin' || $this->role === 'super_admin';
     }
 
+    /**
+     * Check if user is super admin (system-level, no client_id)
+     */
     public function isSuperAdmin()
     {
         return $this->role === 'super_admin';
     }
 
+    /**
+     * Check if user is company-level admin (admin with client_id)
+     * This is the TrackMate-style: company admins belong to a specific company
+     */
     public function isClientAdmin()
     {
-        return $this->role === 'admin' && $this->client_id;
+        return $this->role === 'admin' && $this->client_id !== null;
+    }
+
+    /**
+     * Check if user is ONLY company admin (not super admin)
+     * Used for admin panel access control
+     */
+    public function isCompanyAdmin()
+    {
+        return $this->role === 'admin' && $this->client_id !== null && !$this->isSuperAdmin();
     }
 
     public function hasValidClient()

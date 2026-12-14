@@ -13,16 +13,23 @@ class DatabaseService
 {
     /**
      * Create a new database for a client
+     * Follows trackmate_lite pattern: vergeflow_company_{id}
      */
     public function createClientDatabase(Client $client): bool
     {
         try {
+            // Client must be saved first to have an ID
+            if (!$client->id) {
+                throw new Exception('Client must be saved before creating database. ID is required.');
+            }
+            
             // If client already has a database, skip creation
             if ($client->database_name) {
                 Log::info("Client {$client->name} already has database: {$client->database_name}");
                 return true;
             }
             
+            // Generate database name following trackmate_lite pattern: vergeflow_company_{id}
             $databaseName = $this->generateDatabaseName($client);
             
             // Create the database
@@ -34,7 +41,7 @@ class DatabaseService
             // Update client with database name
             $client->update(['database_name' => $databaseName]);
             
-            Log::info("Successfully created database {$databaseName} for client {$client->name}");
+            Log::info("Successfully created database {$databaseName} for client {$client->name} (ID: {$client->id})");
             return true;
         } catch (Exception $e) {
             Log::error('Failed to create client database: ' . $e->getMessage());
@@ -44,11 +51,23 @@ class DatabaseService
     
     /**
      * Generate database name for client
+     * Follows trackmate_lite pattern: vergeflow_company_{id}
+     * 
+     * Pattern matches trackmate_lite:
+     * - Main DB: trackmate_lite → vergeflow_main
+     * - Client DBs: trackmate_company_1 → vergeflow_company_1
      */
     private function generateDatabaseName(Client $client): string
     {
-        $baseName = strtolower(preg_replace('/[^a-zA-Z0-9]/', '_', $client->name));
-        return 'vergeflow_' . $baseName . '_' . $client->id;
+        // Use trackmate_lite pattern: vergeflow_company_{id}
+        // This ensures consistent naming like trackmate_company_1, trackmate_company_2, etc.
+        // Note: Client must be saved first to have an ID
+        if ($client->id) {
+            return "vergeflow_company_" . $client->id;
+        }
+        
+        // This should not happen if client is saved before calling this method
+        throw new Exception('Client must be saved before generating database name. Client ID is required.');
     }
     
     /**
@@ -200,10 +219,11 @@ class DatabaseService
     
     /**
      * Create Vault64 as first client with all existing data
+     * Uses trackmate_lite pattern: vergeflow_company_1
      */
     public function createVault64Client(): Client
     {
-        // Create Vault64 client
+        // Create Vault64 client (save first to get ID)
         $vault64Client = Client::create([
             'name' => 'Vault64',
             'company_name' => 'Vault64 Original Store',
@@ -214,10 +234,10 @@ class DatabaseService
             'primary_color' => '#007bff',
             'secondary_color' => '#6c757d',
             'is_active' => true,
-            'database_name' => 'vergeflow_vault64_1'
+            // database_name will be set automatically: vergeflow_company_1
         ]);
         
-        // Create database for Vault64
+        // Create database for Vault64 (will use vergeflow_company_{id} pattern)
         $this->createClientDatabase($vault64Client);
         
         return $vault64Client;

@@ -19,7 +19,14 @@ class AdminLoginController extends Controller
         // If user is already logged in, redirect based on their role
         if (Auth::check()) {
             $user = Auth::user();
-            if ($user->isAdmin()) {
+            
+            // Super admins can access admin panel
+            if ($user->isSuperAdmin()) {
+                return redirect()->route('admin.dashboard')
+                    ->with('info', 'You are already logged in as Super Admin.');
+            }
+            
+            if ($user->isCompanyAdmin()) {
                 return redirect()->route('admin.dashboard')
                     ->with('info', 'You are already logged in as Admin.');
             } else {
@@ -42,17 +49,24 @@ class AdminLoginController extends Controller
 
         if (Auth::attempt($credentials, $remember)) {
             $user = Auth::user();
-            // Check if user is admin or super admin
-            if ($user->isAdmin() || $user->isSuperAdmin()) {
+            
+            // Super admins can access admin panel (they can access everything)
+            if ($user->isSuperAdmin()) {
                 $request->session()->regenerate();
-                // Both admins and super admins go to admin dashboard
-                    return redirect()->intended(route('admin.dashboard'))
-                        ->with('success', 'Welcome back, Admin!');
+                return redirect()->intended(route('admin.dashboard'))
+                    ->with('success', 'Welcome to Admin Panel, Super Admin!');
+            }
+            
+            // Allow company-level admin users (admin role with client_id)
+            if ($user->isCompanyAdmin()) {
+                $request->session()->regenerate();
+                return redirect()->intended(route('admin.dashboard'))
+                    ->with('success', 'Welcome back, Admin!');
             } else {
-                // User is not admin, logout and show error
+                // User is not admin or super admin, logout and show error
                 Auth::logout();
                 throw ValidationException::withMessages([
-                    'email' => 'You do not have admin privileges.',
+                    'email' => 'You do not have admin privileges. Admin users must be assigned to a company.',
                 ]);
             }
         }

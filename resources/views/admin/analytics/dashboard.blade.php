@@ -1,4 +1,4 @@
-@extends('layouts.app_modern')
+@extends('layouts.admin')
 
 @section('title', 'Analytics Dashboard - VergeFlow')
 

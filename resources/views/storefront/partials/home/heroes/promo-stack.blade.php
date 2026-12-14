@@ -1,0 +1,1 @@
+<section class="sf-hero-promo"><div class="container"><div class="promo-box">{{ $theme['announcement'] ?? 'Sale live now' }}</div><h1>{{ $pagePreset['hero_title'] }}</h1><p>{{ $pagePreset['hero_subtitle'] }}</p></div></section>

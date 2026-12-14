@@ -44,7 +44,7 @@
                                 <div class="mb-3">
                                     <label for="site_name" class="form-label">System Name</label>
                                     <input type="text" class="form-control" id="site_name" name="site_name" 
-                                           value="{{ old('site_name', 'VergeFlow Multi-Client System') }}" required>
+                                           value="{{ old('site_name', $settings['site_name'] ?? 'VergeFlow Multi-Client System') }}" required>
                                     <div class="form-text">The name of your multi-client system</div>
                                 </div>
                             </div>
@@ -117,7 +117,7 @@
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" id="require_password_complexity" 
                                                name="require_password_complexity" value="1" 
-                                               {{ old('require_password_complexity') ? 'checked' : '' }}>
+                                               {{ old('require_password_complexity', $settings['require_password_complexity'] ?? false) ? 'checked' : '' }}>
                                         <label class="form-check-label" for="require_password_complexity">
                                             Require Password Complexity
                                         </label>
@@ -131,7 +131,7 @@
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" id="enable_two_factor" 
                                                name="enable_two_factor" value="1" 
-                                               {{ old('enable_two_factor') ? 'checked' : '' }}>
+                                               {{ old('enable_two_factor', $settings['enable_two_factor'] ?? false) ? 'checked' : '' }}>
                                         <label class="form-check-label" for="enable_two_factor">
                                             Enable Two-Factor Authentication
                                         </label>

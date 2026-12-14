@@ -20,12 +20,23 @@ class AdminMiddleware
         if (!$user) {
             return redirect()->route('admin.login')->with('error', 'Access denied. Not authenticated.');
         }
+        
+        // Super admins can access everything (super-admin, admin, and website)
+        if ($user->isSuperAdmin()) {
+            return $next($request);
+        }
+        
         if (!method_exists($user, 'isAdmin')) {
             return redirect()->route('admin.login')->with('error', 'Access denied. Admin check missing.');
         }
-        if (!$user->isAdmin()) {
-            return redirect()->route('admin.login')->with('error', 'Access denied. Admin privileges required.');
+        
+        // Allow company-level admin users (admin role with client_id)
+        // Super admins already handled above
+        if (!$user->isCompanyAdmin()) {
+            return redirect()->route('admin.login')
+                ->with('error', 'Access denied. Admin privileges required.');
         }
+        
         return $next($request);
     }
 }

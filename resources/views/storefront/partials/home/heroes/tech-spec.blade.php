@@ -1,0 +1,1 @@
+<section class="sf-hero-tech"><div class="container"><div><h1>{{ $pagePreset['hero_title'] }}</h1><p>{{ $pagePreset['hero_subtitle'] }}</p></div><div class="spec-icons"><span><i class="fa-solid fa-microchip"></i> Fast</span><span><i class="fa-solid fa-shield"></i> Secure</span><span><i class="fa-solid fa-truck"></i> Ship</span></div></div></section>

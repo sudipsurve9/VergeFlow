@@ -16,17 +16,10 @@
         <!-- Product Images -->
         <div class="col-lg-6 mb-4">
             <div class="product-image-container theme-card">
-                @if($product->image)
-                    <img src="{{ asset('storage/products/' . $product->image) }}" 
-                         class="img-fluid rounded" 
-                         alt="{{ $product->name }}"
-                         style="width: 100%; max-height: 500px; object-fit: cover;">
-                @else
-                    <div class="bg-light d-flex align-items-center justify-content-center rounded" 
-                         style="height: 500px;">
-                        <i class="fas fa-image fa-5x text-muted"></i>
-                    </div>
-                @endif
+                <img src="{{ $product->image_url }}"
+                     class="img-fluid rounded"
+                     alt="{{ $product->name }}"
+                     style="width: 100%; max-height: 500px; object-fit: cover;">
             </div>
         </div>
 
@@ -265,16 +258,9 @@
                     @foreach($relatedProducts as $relatedProduct)
                         <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
                             <div class="product-card theme-card">
-                                @if($relatedProduct->image)
-                                    <img src="{{ asset('storage/products/' . $relatedProduct->image) }}" 
-                                         class="product-image" 
+                                <img src="{{ $relatedProduct->image_url }}"
+                                         class="product-image"
                                          alt="{{ $relatedProduct->name }}">
-                                @else
-                                    <div class="product-image bg-light d-flex align-items-center justify-content-center">
-                                        <i class="fas fa-image fa-3x text-muted"></i>
-                                    </div>
-                                @endif
-                                
                                 <div class="product-info">
                                     <div class="product-category category-glow">{{ $relatedProduct->category->name }}</div>
                                     <h5 class="product-title product-title-glow">{{ $relatedProduct->name }}</h5>

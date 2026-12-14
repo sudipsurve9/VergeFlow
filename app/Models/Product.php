@@ -84,6 +84,11 @@ class Product extends Model
         return $this->sale_price ?? $this->price;
     }
 
+    public function getImageUrlAttribute(): string
+    {
+        return product_image_url($this);
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);

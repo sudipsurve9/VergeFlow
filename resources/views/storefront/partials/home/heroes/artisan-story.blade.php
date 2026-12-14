@@ -1,0 +1,1 @@
+<section class="sf-hero-artisan"><div class="container"><blockquote>{{ $pagePreset['hero_subtitle'] }}</blockquote><div><h1>{{ $pagePreset['hero_title'] }}</h1><a href="{{ route('products.index') }}" class="btn btn-accent mt-2">Shop crafts</a></div></div></section>

@@ -9,6 +9,8 @@ class ApiLog extends Model
 {
     use HasFactory;
 
+    protected $connection = 'main';
+
     protected $fillable = [
         'api_type',
         'endpoint',

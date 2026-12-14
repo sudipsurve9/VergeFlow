@@ -1,151 +1,100 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-portal="super">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Super Admin - @yield('title', 'Vault64')</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'Super Admin') — {{ config('app.name', 'VergeFlow') }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <style>
-        .sidebar {
-            min-height: 100vh;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-        .sidebar .nav-link {
-            color: rgba(255,255,255,0.8);
-            padding: 0.75rem 1rem;
-            border-radius: 0.375rem;
-            margin: 0.25rem 0;
-        }
-        .sidebar .nav-link:hover,
-        .sidebar .nav-link.active {
-            color: white;
-            background: rgba(255,255,255,0.1);
-        }
-        .sidebar .nav-link i {
-            width: 20px;
-            margin-right: 0.5rem;
-        }
-        .main-content {
-            background-color: #f8f9fa;
-            min-height: 100vh;
-        }
-        .navbar-brand {
-            font-weight: bold;
-            color: white !important;
-        }
-        .super-admin-badge {
-            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
-            color: white;
-            padding: 0.25rem 0.5rem;
-            border-radius: 0.25rem;
-            font-size: 0.75rem;
-            font-weight: bold;
-        }
-    </style>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <link href="{{ asset('css/admin-portal.css') }}" rel="stylesheet">
+    @stack('styles')
 </head>
-<body>
-    <div class="container-fluid">
-        <div class="row">
-            <!-- Sidebar -->
-            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
-                <div class="position-sticky pt-3">
-                    <div class="text-center mb-4">
-                        <h4 class="text-white">
-                            <i class="fas fa-crown"></i> Super Admin
-                        </h4>
-                        <div class="super-admin-badge">SUPER ADMIN PORTAL</div>
-                    </div>
-                    <ul class="nav flex-column">
-                        <li class="nav-item mb-2">
-                            <a class="nav-link {{ request()->routeIs('super_admin.dashboard') ? 'active' : '' }}" href="{{ route('super_admin.dashboard') }}">
-                                <i class="fas fa-crown"></i> Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item mb-2">
-                            <a class="nav-link {{ request()->routeIs('super_admin.clients.*') ? 'active' : '' }}" href="{{ route('super_admin.clients.index') }}">
-                                <i class="fas fa-building"></i> Clients
-                            </a>
-                        </li>
-                        <li class="nav-item mb-2">
-                            <a class="nav-link {{ request()->routeIs('super_admin.users.*') ? 'active' : '' }}" href="{{ route('super_admin.users.index') }}">
-                                <i class="fas fa-users"></i> Users
-                            </a>
-                        </li>
-                        <li class="nav-item mb-2">
-                            <a class="nav-link {{ request()->routeIs('super_admin.settings') ? 'active' : '' }}" href="{{ route('super_admin.settings') }}">
-                                <i class="fas fa-cog"></i> Settings
-                            </a>
-                        </li>
-                        <li class="nav-item mb-2">
-                            <a class="nav-link {{ request()->routeIs('super_admin.templates.*') ? 'active' : '' }}" href="{{ route('super_admin.templates.index') }}">
-                                <i class="fas fa-layer-group"></i> Templates
-                            </a>
-                        </li>
-                        <li class="nav-item mt-4">
-                            <a class="nav-link" href="{{ route('home') }}">
-                                <i class="fas fa-external-link-alt"></i> View Site
-                            </a>
+<body class="admin-portal">
+<div class="ap-overlay" id="apOverlay"></div>
+<div class="ap-shell">
+    <aside class="ap-sidebar" id="apSidebar">
+        <a class="ap-brand" href="{{ route('super_admin.dashboard') }}">
+            <span class="ap-brand-mark"><i class="fas fa-crown"></i></span>
+            <span class="ap-brand-text">{{ config('app.name', 'VergeFlow') }}<small>Super admin</small></span>
+        </a>
+        <nav class="ap-nav">
+            <div class="ap-nav-label">Platform</div>
+            <a class="{{ request()->routeIs('super_admin.dashboard') ? 'active' : '' }}" href="{{ route('super_admin.dashboard') }}"><i class="fas fa-gauge-high"></i> Dashboard</a>
+            <a class="{{ request()->routeIs('super_admin.clients.*') ? 'active' : '' }}" href="{{ route('super_admin.clients.index') }}"><i class="fas fa-building"></i> Clients</a>
+            <a class="{{ request()->routeIs('super_admin.users.*') ? 'active' : '' }}" href="{{ route('super_admin.users.index') }}"><i class="fas fa-users"></i> Users</a>
+            <div class="ap-nav-label">Appearance</div>
+            <a class="{{ request()->routeIs('super_admin.templates.*') ? 'active' : '' }}" href="{{ route('super_admin.templates.index') }}"><i class="fas fa-layer-group"></i> Templates</a>
+            <div class="ap-nav-label">Operations</div>
+            <a class="{{ request()->routeIs('super_admin.database.*') ? 'active' : '' }}" href="{{ route('super_admin.database.index') }}"><i class="fas fa-database"></i> Database</a>
+            <a class="{{ request()->routeIs('super_admin.settings') ? 'active' : '' }}" href="{{ route('super_admin.settings') }}"><i class="fas fa-gear"></i> Settings</a>
+            <a href="{{ route('home') }}"><i class="fas fa-arrow-up-right-from-square"></i> View site</a>
+        </nav>
+        <div class="ap-user">
+            <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name ?? 'Super') }}&background=7c3aed&color=fff&size=64" alt="">
+            <div class="meta">
+                <strong>{{ Auth::user()->name ?? 'Super Admin' }}</strong>
+                <span>Platform owner</span>
+            </div>
+        </div>
+    </aside>
+
+    <div class="ap-main">
+        <header class="ap-topbar">
+            <button class="ap-menu-btn" type="button" id="apMenuBtn" aria-label="Open menu"><i class="fas fa-bars"></i></button>
+            <h1 class="ap-page-title">@yield('title', 'Super Admin')<span>Platform control for all tenants</span></h1>
+            <div class="ap-top-actions">
+                <a class="ap-chip" href="{{ route('home') }}"><i class="fas fa-globe"></i> View site</a>
+                <div class="dropdown">
+                    <a class="ap-chip dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                        <i class="fas fa-user"></i> {{ Str::limit(Auth::user()->name ?? 'Account', 14) }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ route('profile') }}">Profile</a></li>
+                        <li><a class="dropdown-item" href="{{ route('super_admin.settings') }}">Settings</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="POST" action="{{ route('logout') }}">@csrf
+                                <button class="dropdown-item" type="submit">Logout</button>
+                            </form>
                         </li>
                     </ul>
                 </div>
-            </nav>
+            </div>
+        </header>
 
-            <!-- Main content -->
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-                <!-- Top navbar -->
-                <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm mb-4">
-                    <div class="container-fluid">
-                        <span class="navbar-brand">
-                            <i class="fas fa-crown text-warning"></i> Super Admin Portal
-                        </span>
-                        
-                        <div class="navbar-nav ms-auto">
-                            <div class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
-                                    <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=FFB300&color=fff&size=32" 
-                                         alt="Avatar" class="rounded-circle me-2" width="32" height="32">
-                                    <div class="d-flex flex-column align-items-start">
-                                        <span class="fw-bold">{{ Auth::user()->name }}</span>
-                                        <small class="text-muted">Super Admin</small>
-                                    </div>
-                                </a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="{{ route('profile') }}">Profile</a></li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <form method="POST" action="{{ route('logout') }}" class="d-inline">
-                                            @csrf
-                                            <button type="submit" class="dropdown-item">Logout</button>
-                                        </form>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </nav>
-
-                <!-- Page content -->
-                @if(session('success'))
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        {{ session('success') }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                @endif
-
-                @if(session('error'))
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        {{ session('error') }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                @endif
-
-                @yield('content')
-            </main>
-        </div>
+        <main class="ap-content">
+            @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show ap-alert" role="alert">
+                    {{ session('success') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+            @if(session('error'))
+                <div class="alert alert-danger alert-dismissible fade show ap-alert" role="alert">
+                    {{ session('error') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+            @yield('content')
+        </main>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    @stack('scripts')
+</div>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ asset('js/admin-portal.js') }}"></script>
+<script>
+    const sidebar = document.getElementById('apSidebar');
+    const overlay = document.getElementById('apOverlay');
+    document.getElementById('apMenuBtn')?.addEventListener('click', () => {
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('show');
+    });
+    overlay?.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('show');
+    });
+</script>
+@stack('scripts')
 </body>
-</html> 
+</html>

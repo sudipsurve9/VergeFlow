@@ -281,12 +281,3 @@
     });
 </script>
 @endpush 
-
-<style>
-.text-muted {
-    color: #b3b3b3 !important;
-}
-[data-theme="light"] .text-muted {
-    color: #555 !important;
-}
-</style> 

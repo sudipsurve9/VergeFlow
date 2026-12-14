@@ -9,11 +9,23 @@ class Banner extends Model
 {
     use HasFactory;
 
-    /**
-     * The connection name for the model.
-     * Banners are global and should always use the main database.
-     *
-     * @var string
-     */
-    protected $connection = 'main';
+    protected $fillable = [
+        'title',
+        'description',
+        'image',
+        'link',
+        'button_text',
+        'position',
+        'is_active',
+        'sort_order',
+        'start_date',
+        'end_date',
+        'client_id',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'start_date' => 'date',
+        'end_date' => 'date',
+    ];
 }

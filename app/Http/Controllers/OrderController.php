@@ -7,37 +7,43 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\CartItem;
 use App\Models\Address;
+use App\Models\Payment;
+use App\Services\ApiIntegrationService;
+use App\Services\CheckoutCalculator;
+use App\Services\TenantContext;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Stripe\PaymentIntent;
 use Stripe\Stripe;
-use Stripe\Charge;
 
 class OrderController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('auth');
+        $this->middleware('auth')->except('handleStripeWebhook');
     }
 
     public function checkout()
     {
         $cartItems = CartItem::with('product')->where('user_id', Auth::id())->get();
-        
+
         if ($cartItems->isEmpty()) {
             return redirect()->route('cart.index')->with('error', 'Your cart is empty');
         }
 
-        $total = $cartItems->sum(function($item) {
-            return $item->total;
-        });
+        $totals = app(CheckoutCalculator::class)->summarize(
+            $cartItems,
+            session('applied_coupon'),
+            TenantContext::client()
+        );
+        $total = $totals['total'];
 
-        // Get user's saved addresses
         $addresses = Address::where('user_id', Auth::id())->get();
         $defaultShippingAddress = $addresses->where('is_default_shipping', true)->first();
         $defaultBillingAddress = $addresses->where('is_default_billing', true)->first();
 
-        return view('orders.checkout', compact('cartItems', 'total', 'addresses', 'defaultShippingAddress', 'defaultBillingAddress'));
+        return view('orders.checkout', compact('cartItems', 'total', 'totals', 'addresses', 'defaultShippingAddress', 'defaultBillingAddress'));
     }
 
     public function processCheckout(Request $request)
@@ -61,22 +67,26 @@ class OrderController extends Controller
         DB::beginTransaction();
         
         try {
-            $total = $cartItems->sum(function($item) {
-                return $item->total;
-            });
+            $totals = app(CheckoutCalculator::class)->summarize(
+                $cartItems,
+                session('applied_coupon'),
+                TenantContext::client()
+            );
 
             $order = Order::create([
-                'order_number' => 'ORD-' . time(),
+                'order_number' => Order::generateOrderNumber(),
                 'user_id' => Auth::id(),
-                'total_amount' => $total,
-                'tax_amount' => 0,
-                'shipping_amount' => 0,
+                'client_id' => TenantContext::clientId(),
+                'subtotal' => $totals['subtotal'],
+                'discount_amount' => $totals['discount_amount'],
+                'total_amount' => $totals['total'],
+                'tax_amount' => $totals['tax_amount'],
+                'shipping_amount' => $totals['shipping_amount'],
                 'status' => 'pending',
                 'payment_status' => 'pending',
                 'payment_method' => $request->payment_method,
                 'shipping_address' => $request->shipping_address,
                 'billing_address' => $request->billing_address,
-                'phone' => $request->phone,
                 'notes' => $request->notes
             ]);
 
@@ -137,29 +147,21 @@ class OrderController extends Controller
 
     public function store(Request $request)
     {
-        Log::info('OrderController@store called', [
-            'user_id' => Auth::id(),
-            'request_data' => $request->all()
-        ]);
-
         try {
-            // Custom validation for multi-tenant context
             $request->validate([
                 'shipping_address_id' => 'required|integer',
                 'billing_address_id' => 'required|integer',
                 'phone' => 'required|string|max:20',
                 'payment_method' => 'required|string|in:cod,stripe',
                 'notes' => 'nullable|string|max:500',
-                'stripeToken' => 'required_if:payment_method,stripe'
             ]);
 
             $cartItems = CartItem::with('product')->where('user_id', Auth::id())->get();
-            
+
             if ($cartItems->isEmpty()) {
                 return redirect()->route('cart.index')->with('error', 'Your cart is empty');
             }
 
-            // Validate addresses belong to user
             $shippingAddress = Address::where('user_id', Auth::id())
                                     ->where('id', $request->shipping_address_id)
                                     ->first();
@@ -171,44 +173,32 @@ class OrderController extends Controller
                 return back()->with('error', 'Invalid address selected')->withInput();
             }
 
+            $calculator = app(CheckoutCalculator::class);
+            $client = TenantContext::client();
+            $totals = $calculator->summarize($cartItems, session('applied_coupon'), $client);
+            $isStripe = $request->payment_method === 'stripe';
+
             DB::beginTransaction();
-            
-            $total = $cartItems->sum(function($item) {
-                return $item->total;
-            });
 
-            // Stripe payment processing
-            if ($request->payment_method === 'stripe') {
-                Stripe::setApiKey(config('services.stripe.secret'));
-                $charge = Charge::create([
-                    'amount' => (int)($total * 100), // amount in cents
-                    'currency' => 'inr',
-                    'description' => 'Order Payment for Vault64',
-                    'source' => $request->stripeToken,
-                    'metadata' => [
-                        'user_id' => Auth::id(),
-                    ],
-                ]);
-                if ($charge->status !== 'succeeded') {
-                    throw new \Exception('Payment failed.');
-                }
-            }
-
-            // Format addresses for storage (using already validated addresses)
-            $shipping_address = $shippingAddress->getFormattedAddress();
-            $billing_address = $billingAddress->getFormattedAddress();
+            $shipping_address = (string) $shippingAddress->id;
+            $billing_address = (string) $billingAddress->id;
 
             $order = Order::create([
+                'order_number' => Order::generateOrderNumber(),
                 'user_id' => Auth::id(),
-                'total_amount' => $total,
+                'client_id' => TenantContext::clientId(),
+                'subtotal' => $totals['subtotal'],
+                'discount_amount' => $totals['discount_amount'],
+                'total_amount' => $totals['total'],
+                'tax_amount' => $totals['tax_amount'],
+                'shipping_amount' => $totals['shipping_amount'],
                 'status' => 'pending',
-                'payment_status' => $request->payment_method === 'stripe' ? 'paid' : 'pending',
+                'payment_status' => 'pending',
                 'payment_method' => $request->payment_method,
-                'shipping_address' => $shipping_address . '\nPhone: ' . $request->phone,
+                'shipping_address' => $shipping_address,
                 'billing_address' => $billing_address,
-                'notes' => $request->notes
+                'notes' => trim(collect([$request->notes, 'Phone: '.$request->phone])->filter()->implode("\n")),
             ]);
-
 
             foreach ($cartItems as $cartItem) {
                 OrderItem::create([
@@ -219,53 +209,176 @@ class OrderController extends Controller
                     'total' => $cartItem->total
                 ]);
 
-                $cartItem->product->decrement('stock_quantity', $cartItem->quantity);
+                if (!$isStripe) {
+                    $cartItem->product->decrement('stock_quantity', $cartItem->quantity);
+                }
             }
 
-            $cartItems->each(function($item) {
+            Payment::create([
+                'order_id' => $order->id,
+                'payment_method' => $request->payment_method,
+                'amount' => $totals['total'],
+                'currency' => $client?->getSetting('currency', 'INR') ?? 'INR',
+                'status' => $isStripe ? 'pending' : 'pending',
+            ]);
+
+            if ($totals['coupon']) {
+                $calculator->recordUsage($totals['coupon'], Auth::id(), $totals['discount_amount']);
+            }
+
+            $cartItems->each(function ($item) {
                 $item->delete();
             });
+            session()->forget('applied_coupon');
 
             DB::commit();
 
-            // Automatically book courier after order is created
-            try {
-                $autoBookingService = new \App\Services\AutoCourierBookingService();
-                $bookingResult = $autoBookingService->autoBookCourier($order);
-                
-                if ($bookingResult['success']) {
-                    Log::info('Automatic courier booking successful', [
-                        'order_id' => $order->id,
-                        'awb_code' => $bookingResult['awb_code'] ?? null
-                    ]);
-                    // Order will be updated with tracking details by the service
-                } else {
-                    Log::warning('Automatic courier booking failed', [
-                        'order_id' => $order->id,
-                        'message' => $bookingResult['message'] ?? 'Unknown error'
-                    ]);
-                    // Order is still created, but requires manual courier booking
-                }
-            } catch (\Exception $e) {
-                // Don't fail the order creation if auto-booking fails
-                Log::error('Auto courier booking exception', [
-                    'order_id' => $order->id,
-                    'error' => $e->getMessage()
-                ]);
+            if ($isStripe) {
+                return $this->startStripePayment($order, $totals['total']);
             }
 
             return redirect()->route('orders.show', $order->id)->with('success', 'Order placed successfully');
-
         } catch (\Exception $e) {
-            DB::rollback();
-            Log::error('Order creation failed', [
-                'user_id' => Auth::id(),
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-                'request_data' => $request->all()
-            ]);
-            return back()->with('error', 'Order placement failed: ' . $e->getMessage())->withInput();
+            DB::rollBack();
+            Log::error('Order store failed: ' . $e->getMessage());
+            return back()->with('error', $e->getMessage() ?: 'Unable to place order.')->withInput();
         }
+    }
+
+    public function pay(Order $order)
+    {
+        if ($order->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $stripePublishableKey = ApiIntegrationService::stripePublishableKey(TenantContext::clientId());
+
+        return view('orders.pay', compact('order', 'stripePublishableKey'));
+    }
+
+    protected function startStripePayment(Order $order, float $total)
+    {
+        $secret = $this->stripeSecret();
+        if (!$secret) {
+            return redirect()->route('orders.show', $order->id)
+                ->with('error', 'Stripe is not configured. Order saved as pending.');
+        }
+
+        Stripe::setApiKey($secret);
+        $intent = PaymentIntent::create([
+            'amount' => (int) round($total * 100),
+            'currency' => strtolower(TenantContext::client()?->getSetting('currency', 'inr') ?? 'inr'),
+            'description' => (TenantContext::client()?->company_name ?? 'VergeFlow') . ' order #' . $order->id,
+            'metadata' => [
+                'order_id' => $order->id,
+                'client_id' => (string) TenantContext::clientId(),
+                'user_id' => (string) Auth::id(),
+            ],
+            'automatic_payment_methods' => ['enabled' => true],
+        ]);
+
+        $order->payment()->update([
+            'transaction_id' => $intent->id,
+            'payment_data' => ['client_secret' => $intent->client_secret],
+        ]);
+
+        session(['stripe_client_secret' => $intent->client_secret, 'stripe_order_id' => $order->id]);
+
+        return redirect()->route('orders.pay', $order);
+    }
+
+    protected function stripeSecret(): ?string
+    {
+        return ApiIntegrationService::stripeSecret(TenantContext::clientId());
+    }
+
+    public function handleStripeWebhook(\Illuminate\Http\Request $request)
+    {
+        $secret = config('services.stripe.webhook_secret');
+        $payload = $request->getContent();
+        $signature = $request->header('Stripe-Signature');
+
+        if (config('app.env') === 'production' && (!$secret || !$signature)) {
+            Log::warning('Stripe webhook rejected in production: missing secret or signature');
+
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        try {
+            if ($secret && $signature) {
+                $event = \Stripe\Webhook::constructEvent($payload, $signature, $secret);
+            } elseif (config('app.env') !== 'production') {
+                $event = json_decode($payload);
+            } else {
+                return response()->json(['error' => 'invalid'], 400);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Stripe webhook invalid: '.$e->getMessage());
+
+            return response()->json(['error' => 'invalid'], 400);
+        }
+
+        $type = is_object($event) ? ($event->type ?? null) : ($event['type'] ?? null);
+        $object = is_object($event) ? ($event->data->object ?? null) : data_get($event, 'data.object');
+
+        if ($type === 'payment_intent.succeeded' && $object) {
+            $this->markStripeOrderPaid($object);
+        }
+
+        if ($type === 'payment_intent.payment_failed' && $object) {
+            $this->markStripeOrderFailed($object);
+        }
+
+        return response()->json(['received' => true]);
+    }
+
+    protected function markStripeOrderPaid($intent): void
+    {
+        $orderId = data_get($intent, 'metadata.order_id') ?? ($intent->metadata->order_id ?? null);
+        $clientId = data_get($intent, 'metadata.client_id') ?? ($intent->metadata->client_id ?? null);
+        if (!$orderId || !$clientId) {
+            return;
+        }
+
+        TenantContext::connectionName((int) $clientId);
+        $order = Order::find($orderId);
+        if (!$order || $order->payment_status === 'paid') {
+            return;
+        }
+
+        $order->update(['payment_status' => 'paid', 'status' => 'processing']);
+        $order->payment()->update([
+            'status' => 'completed',
+            'transaction_id' => data_get($intent, 'id') ?? ($intent->id ?? null),
+            'paid_at' => now(),
+        ]);
+
+        foreach ($order->items as $item) {
+            if ($item->product) {
+                $item->product->decrement('stock_quantity', $item->quantity);
+            }
+        }
+    }
+
+    protected function markStripeOrderFailed($intent): void
+    {
+        $orderId = data_get($intent, 'metadata.order_id') ?? ($intent->metadata->order_id ?? null);
+        $clientId = data_get($intent, 'metadata.client_id') ?? ($intent->metadata->client_id ?? null);
+        if (!$orderId || !$clientId) {
+            return;
+        }
+
+        TenantContext::connectionName((int) $clientId);
+        $order = Order::find($orderId);
+        if (!$order) {
+            return;
+        }
+
+        $order->update(['payment_status' => 'failed']);
+        $order->payment()->update([
+            'status' => 'failed',
+            'failure_reason' => data_get($intent, 'last_payment_error.message'),
+        ]);
     }
 
     public function index()
@@ -304,11 +417,15 @@ class OrderController extends Controller
         DB::beginTransaction();
         
         try {
-            $order->update(['status' => 'cancelled']);
-
-            foreach ($order->items as $orderItem) {
-                $orderItem->product->increment('stock_quantity', $orderItem->quantity);
+            if ($order->payment_status === 'paid' || $order->payment_method === 'cod') {
+                foreach ($order->items as $orderItem) {
+                    if ($orderItem->product) {
+                        $orderItem->product->increment('stock_quantity', $orderItem->quantity);
+                    }
+                }
             }
+
+            $order->update(['status' => 'cancelled']);
 
             DB::commit();
             return back()->with('success', 'Order cancelled successfully');
@@ -324,6 +441,10 @@ class OrderController extends Controller
      */
     public function tcpdfInvoice(\App\Models\Order $order)
     {
+        if (auth()->id() !== $order->user_id && !auth()->user()?->isAdmin()) {
+            abort(403, 'Unauthorized access to invoice.');
+        }
+
         // Load order relationships with explicit connection
         $order->load(['items.product', 'payment']);
         
@@ -360,8 +481,11 @@ class OrderController extends Controller
         $pdf = new \TCPDF(PDF_PAGE_ORIENTATION, PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false);
         
         // Set document information
-        $pdf->SetCreator('Swiggy Limited');
-        $pdf->SetAuthor('Swiggy Limited');
+        $client = TenantContext::client();
+        $companyName = $client?->company_name ?? $client?->name ?? 'Store';
+
+        $pdf->SetCreator($companyName);
+        $pdf->SetAuthor($companyName);
         $pdf->SetTitle('Tax Invoice - Order #' . $order->id);
         $pdf->SetSubject('GST Invoice');
         
@@ -389,8 +513,8 @@ class OrderController extends Controller
         
         // Header Section - Swiggy Logo
         $pdf->SetFont('helvetica', 'B', 18);
-        $pdf->SetTextColor(255, 87, 34); // Orange color for Swiggy
-        $pdf->Cell(0, 10, 'Swiggy', 0, 1, 'C');
+        $pdf->SetTextColor(255, 87, 34);
+        $pdf->Cell(0, 10, $companyName, 0, 1, 'C');
         
         $pdf->Ln(5);
         $pdf->SetFont('helvetica', 'B', 12);
@@ -411,15 +535,8 @@ class OrderController extends Controller
         $pdf->SetFont('helvetica', 'B', 7);
         $pdf->Cell($col1, 6, 'Invoice From:', 1, 0, 'L', false);
         
-        // Get client company name - force Vault64 for now
-        $client = \App\Models\Client::on('main')->where('subdomain', 'vault64')->first();
-        
-        if (!$client) {
-            // Fallback to ID 1 if subdomain lookup fails
-            $client = \App\Models\Client::on('main')->find(1);
-        }
-        
-        $companyName = $client ? $client->company_name : 'Vault64 Original Store';
+        $client = TenantContext::client() ?: $client;
+        $companyName = $client?->company_name ?? $client?->name ?? 'Store';
         
         $pdf->SetFont('helvetica', '', 6);
         $pdf->Cell($col2, 6, substr($companyName, 0, 35), 1, 0, 'L', false);
@@ -643,20 +760,17 @@ class OrderController extends Controller
         $pdf->Cell(0, 6, 'Tax Breakdown', 0, 1, 'L');
         
         // Calculate taxes from order
-        $cgstAmount = $order->cgst_amount ?? 0;
-        $sgstAmount = $order->sgst_amount ?? 0;
-        $cessAmount = $order->cess_amount ?? 0;
         $totalAmount = $order->total_amount ?? $subtotal;
         
         $pdf->SetFont('helvetica', '', 8);
-        $pdf->Cell(60, 6, 'CGST (9%)', 1, 0, 'L', false);
-        $pdf->Cell(30, 6, number_format($cgstAmount, 2), 1, 1, 'R', false);
-        
-        $pdf->Cell(60, 6, 'SGST/UTGST (9%)', 1, 0, 'L', false);
-        $pdf->Cell(30, 6, number_format($sgstAmount, 2), 1, 1, 'R', false);
-        
-        $pdf->Cell(60, 6, 'State CESS (0%)', 1, 0, 'L', false);
-        $pdf->Cell(30, 6, number_format($cessAmount, 2), 1, 1, 'R', false);
+        $pdf->Cell(60, 6, 'Tax (' . number_format($order->tax_amount ?? 0, 2) . ')', 1, 0, 'L', false);
+        $pdf->Cell(30, 6, number_format($order->tax_amount ?? 0, 2), 1, 1, 'R', false);
+
+        $pdf->Cell(60, 6, 'Shipping', 1, 0, 'L', false);
+        $pdf->Cell(30, 6, number_format($order->shipping_amount ?? 0, 2), 1, 1, 'R', false);
+
+        $pdf->Cell(60, 6, 'Discount', 1, 0, 'L', false);
+        $pdf->Cell(30, 6, number_format($order->discount_amount ?? 0, 2), 1, 1, 'R', false);
         
         $pdf->Ln(3);
         
@@ -683,7 +797,7 @@ class OrderController extends Controller
         
         $pdf->SetFont('helvetica', '', 7);
         $pdf->Cell(0, 4, 'Digitally Signed by', 0, 1, 'R');
-        $pdf->Cell(0, 4, 'Swiggy Limited', 0, 1, 'R');
+        $pdf->Cell(0, 4, $companyName, 0, 1, 'R');
         $pdf->Cell(0, 4, $order->created_at->format('d-m-Y'), 0, 1, 'R');
         
         // Output PDF

@@ -43,6 +43,8 @@ class Order extends Model
         'tracking_number',
         'courier_name',
         'delivery_status',
+        'refund_amount',
+        'refund_reason',
         'client_id'
     ];
 
@@ -50,6 +52,7 @@ class Order extends Model
         'total_amount' => 'decimal:2',
         'tax_amount' => 'decimal:2',
         'shipping_amount' => 'decimal:2',
+        'refund_amount' => 'decimal:2',
     ];
 
     public function client()
@@ -107,12 +110,56 @@ class Order extends Model
 
     public function shippingAddress()
     {
-        return $this->belongsTo(Address::class, 'shipping_address');
+        if ($this->shipping_address && ctype_digit((string) $this->shipping_address)) {
+            return $this->belongsTo(Address::class, 'shipping_address');
+        }
+
+        return $this->belongsTo(Address::class, 'shipping_address')->whereRaw('0 = 1');
+    }
+
+    public function shippingAddressRecord(): ?Address
+    {
+        if ($this->shipping_address && ctype_digit((string) $this->shipping_address)) {
+            return Address::find((int) $this->shipping_address);
+        }
+
+        return null;
+    }
+
+    public function getShippingAddressTextAttribute(): string
+    {
+        if ($record = $this->shippingAddressRecord()) {
+            return $record->getFormattedAddress();
+        }
+
+        return (string) ($this->shipping_address ?? '');
+    }
+
+    public function billingAddressRecord(): ?Address
+    {
+        if ($this->billing_address && ctype_digit((string) $this->billing_address)) {
+            return Address::find((int) $this->billing_address);
+        }
+
+        return null;
+    }
+
+    public function getBillingAddressTextAttribute(): string
+    {
+        if ($record = $this->billingAddressRecord()) {
+            return $record->getFormattedAddress();
+        }
+
+        return (string) ($this->billing_address ?? '');
     }
 
     public function billingAddress()
     {
-        return $this->belongsTo(Address::class, 'billing_address');
+        if ($this->billing_address && ctype_digit((string) $this->billing_address)) {
+            return $this->belongsTo(Address::class, 'billing_address');
+        }
+
+        return $this->belongsTo(Address::class, 'billing_address')->whereRaw('0 = 1');
     }
 
 }

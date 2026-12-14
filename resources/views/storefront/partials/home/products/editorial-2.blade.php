@@ -1,0 +1,1 @@
+<section class="container"><div class="sf-section-head"><h2>Featured</h2><p>Handpicked for you</p></div><div class="sf-prods-editorial-2">@foreach($homeProducts as $product)@include('storefront.partials.home.product-item', ['product' => $product, 'style' => 'editorial'])@endforeach</div></section>

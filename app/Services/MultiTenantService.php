@@ -38,6 +38,8 @@ class MultiTenantService
             
             // Run client-specific migrations
             $this->runClientMigrations($client->id);
+
+            $this->syncClientRecord($client);
             
             return true;
         } catch (\Exception $e) {
@@ -123,13 +125,19 @@ class MultiTenantService
         $connectionName = $this->getClientConnection($clientId);
         
         // List of client-specific migration files
+        // These migrations run on each company database (matching TrackMate structure)
         $clientMigrations = [
+            '2014_10_12_000000_create_users_table.php',
+            '2025_07_05_071001_create_clients_table.php',
+            '2025_07_05_074637_add_client_id_to_users_table.php',
+            '2025_06_28_143520_create_categories_table.php',
+            '2025_07_05_075702_add_client_id_to_categories_table.php',
             '2025_06_28_143525_create_products_table.php',
             '2025_06_29_061431_add_featured_to_products_table.php',
             '2025_07_05_074952_add_client_id_to_products_table.php',
             '2025_07_07_000002_rename_featured_to_is_featured_in_products_table.php',
-            '2025_06_28_143520_create_categories_table.php',
-            '2025_07_05_075702_add_client_id_to_categories_table.php',
+            '2025_06_30_063019_create_addresses_table.php',
+            '2025_07_27_131500_add_amazon_style_fields_to_addresses_table.php',
             '2025_06_28_143530_create_orders_table.php',
             '2025_06_28_143535_create_order_items_table.php',
             '2025_07_05_075737_add_client_id_to_orders_table.php',
@@ -137,12 +145,16 @@ class MultiTenantService
             '2025_06_28_143540_create_cart_items_table.php',
             '2025_06_30_065240_create_customers_table.php',
             '2025_07_05_075814_add_client_id_to_customers_table.php',
+            '2025_06_30_064325_create_coupons_table.php',
             '2025_07_07_000001_add_client_id_to_coupons_table.php',
-            '2025_07_27_131500_add_amazon_style_fields_to_addresses_table.php',
-            '2025_07_05_074637_add_client_id_to_users_table.php',
+            '2025_06_30_064408_create_coupon_usages_table.php',
+            '2025_06_30_064722_create_wishlists_table.php',
+            '2025_06_30_065104_create_banners_table.php',
+            '2025_06_30_064953_create_pages_table.php',
             '2024_01_27_000001_create_product_reviews_table.php',
             '2024_01_27_000002_create_recently_viewed_table.php',
             '2024_01_27_000003_update_product_reviews_table.php',
+            '2025_12_14_190620_create_email_configuration_table.php',
         ];
         
         // Run each migration on the client database
@@ -165,20 +177,57 @@ class MultiTenantService
     public function deleteClientDatabase(int $clientId): bool
     {
         try {
-            $databaseName = "vergeflow_client_{$clientId}";
-            
-            // Drop the database
+            $client = Client::on('main')->find($clientId);
+            $databaseName = $client && !empty($client->database_name)
+                ? $client->database_name
+                : "vergeflow_client_{$clientId}";
+
             DB::connection('main')->statement("DROP DATABASE IF EXISTS `{$databaseName}`");
-            
-            // Purge the connection
+
             $connectionName = $this->getClientConnection($clientId);
             DB::purge($connectionName);
-            
+
             return true;
         } catch (\Exception $e) {
             \Log::error("Failed to delete client database for client {$clientId}: " . $e->getMessage());
             return false;
         }
+    }
+
+    public function syncClientRecord(Client $client): void
+    {
+        $connectionName = $this->getClientConnection($client->id);
+        $this->setClientDatabaseConnection($client->id, $client->database_name);
+
+        if (!Schema::connection($connectionName)->hasTable('clients')) {
+            return;
+        }
+
+        $payload = [
+            'name' => $client->name,
+            'company_name' => $client->company_name,
+            'contact_email' => $client->contact_email,
+            'contact_phone' => $client->contact_phone,
+            'domain' => $client->domain,
+            'subdomain' => $client->subdomain,
+            'address' => $client->address,
+            'theme' => $client->theme,
+            'primary_color' => $client->primary_color,
+            'secondary_color' => $client->secondary_color,
+            'is_active' => $client->is_active ?? true,
+            'database_name' => $client->database_name,
+            'updated_at' => now(),
+        ];
+
+        $exists = DB::connection($connectionName)->table('clients')->where('id', $client->id)->exists();
+        if ($exists) {
+            DB::connection($connectionName)->table('clients')->where('id', $client->id)->update($payload);
+            return;
+        }
+
+        $payload['id'] = $client->id;
+        $payload['created_at'] = now();
+        DB::connection($connectionName)->table('clients')->insert($payload);
     }
     
     /**

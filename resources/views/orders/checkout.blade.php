@@ -127,7 +127,7 @@
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" name="payment_method" id="stripe" value="stripe" {{ old('payment_method') == 'stripe' ? 'checked' : '' }}>
                                 <label class="form-check-label" for="stripe">
-                                    Pay with Card (Stripe)
+                                    Pay with Card (Stripe) — card details on the next page
                                 </label>
                             </div>
                         </div>
@@ -223,15 +223,19 @@
                         
                         <div class="d-flex justify-content-between mb-2">
                             <span>Subtotal:</span>
-                            <span>₹{{ number_format($total, 2) }}</span>
+                            <span>₹{{ number_format($totals['subtotal'] ?? $total, 2) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Discount:</span>
+                            <span>-₹{{ number_format($totals['discount_amount'] ?? 0, 2) }}</span>
                         </div>
                         <div class="d-flex justify-content-between mb-2">
                             <span>Tax:</span>
-                            <span>₹0.00</span>
+                            <span>₹{{ number_format($totals['tax_amount'] ?? 0, 2) }}</span>
                         </div>
                         <div class="d-flex justify-content-between mb-3">
                             <span>Shipping:</span>
-                            <span>₹0.00</span>
+                            <span>₹{{ number_format($totals['shipping_amount'] ?? 0, 2) }}</span>
                         </div>
                         
                         <hr>
@@ -255,14 +259,6 @@
             </div>
         </div>
     </form>
-</div>
-
-<div id="stripe-card-section" style="display: none;">
-    <div class="mb-3">
-        <label for="card-element" class="form-label">Card Details</label>
-        <div id="card-element" class="form-control"></div>
-        <div id="card-errors" class="text-danger mt-2" role="alert"></div>
-    </div>
 </div>
 
 <style>
@@ -337,20 +333,7 @@ input::placeholder, textarea::placeholder {
 </style>
 
 @push('scripts')
-<script src="https://js.stripe.com/v3/"></script>
 <script>
-const stripe = Stripe('{{ config('services.stripe.key') }}');
-const elements = stripe.elements();
-const card = elements.create('card');
-card.mount('#card-element');
-
-const paymentRadios = document.querySelectorAll('input[name="payment_method"]');
-function toggleStripeSection() {
-    document.getElementById('stripe-card-section').style.display = document.getElementById('stripe').checked ? 'block' : 'none';
-}
-paymentRadios.forEach(radio => radio.addEventListener('change', toggleStripeSection));
-toggleStripeSection();
-
 // AGGRESSIVE PHONE AUTO-FILL - MULTIPLE APPROACHES
 function fillPhoneFromAddress() {
     console.log('🔥 AGGRESSIVE PHONE AUTO-FILL STARTING');
@@ -713,22 +696,6 @@ form.addEventListener('submit', function(e) {
     
     if (sameAsShippingCheckbox && sameAsShippingCheckbox.checked && shippingSelect && billingSelect) {
         billingSelect.value = shippingSelect.value;
-    }
-    
-    if (document.getElementById('stripe').checked) {
-        e.preventDefault();
-        stripe.createToken(card).then(function(result) {
-            if (result.error) {
-                document.getElementById('card-errors').textContent = result.error.message;
-            } else {
-                let input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'stripeToken';
-                input.value = result.token.id;
-                form.appendChild(input);
-                form.submit();
-            }
-        });
     }
 });
 </script>

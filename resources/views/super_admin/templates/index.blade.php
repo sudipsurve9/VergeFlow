@@ -3,119 +3,6 @@
 @section('title', 'Site Templates - Super Admin')
 
 @section('content')
-@php
-    $themes = [
-        [
-            'slug' => 'layouts.app',
-            'name' => 'Default',
-            'description' => 'The default Vault64 theme with a modern touch.',
-            'preview' => asset('images/themes/default.png')
-        ],
-        [
-            'slug' => 'layouts.app_modern',
-            'name' => 'Modern',
-            'description' => 'A sleek, dark, neon-inspired modern theme.',
-            'preview' => asset('images/themes/modern.png')
-        ],
-        [
-            'slug' => 'layouts.app_classic',
-            'name' => 'Classic',
-            'description' => 'A classic, light theme for traditional look.',
-            'preview' => asset('images/themes/classic.png')
-        ],
-        [
-            'slug' => 'layouts.app_apparel',
-            'name' => 'Apparel',
-            'description' => 'Chic, minimalist fashion and apparel theme with dark mode.',
-            'preview' => asset('images/themes/apparel.png')
-        ],
-        [
-            'slug' => 'layouts.app_webshop',
-            'name' => 'WebShop',
-            'description' => 'Clean, modern, Gutenberg-powered theme for any store.',
-            'preview' => asset('images/themes/webshop.png')
-        ],
-        [
-            'slug' => 'layouts.app_neon',
-            'name' => 'Neon Night',
-            'description' => 'Vibrant, neon-lit style for bold, modern brands.',
-            'preview' => asset('images/themes/neon.png')
-        ],
-        [
-            'slug' => 'layouts.app_furniture',
-            'name' => 'FurnitureStore',
-            'description' => 'Elegant, spacious layout for furniture and home decor.',
-            'preview' => asset('images/themes/furniture.png')
-        ],
-        [
-            'slug' => 'layouts.app_gadgetpro',
-            'name' => 'GadgetPro',
-            'description' => 'Sleek, tech-focused theme for electronics and gadgets.',
-            'preview' => asset('images/themes/gadgetpro.png')
-        ],
-        [
-            'slug' => 'layouts.app_ecomarket',
-            'name' => 'EcoMarket',
-            'description' => 'Fresh, green design for eco-friendly and organic shops.',
-            'preview' => asset('images/themes/ecomarket.png')
-        ],
-        [
-            'slug' => 'layouts.app_beauty',
-            'name' => 'Beauty Bliss',
-            'description' => 'Soft, elegant theme for beauty and wellness brands.',
-            'preview' => asset('images/themes/beauty.png')
-        ],
-        [
-            'slug' => 'layouts.app_urban',
-            'name' => 'Urban Street',
-            'description' => 'Trendy, urban-inspired look for streetwear and youth brands.',
-            'preview' => asset('images/themes/urban.png')
-        ],
-        [
-            'slug' => 'layouts.app_boutique',
-            'name' => 'Classic Boutique',
-            'description' => 'Timeless, boutique style for luxury and classic stores.',
-            'preview' => asset('images/themes/boutique.png')
-        ],
-        [
-            'slug' => 'layouts.app_kids',
-            'name' => 'Kids World',
-            'description' => 'Colorful, playful theme for kids toys and clothing.',
-            'preview' => asset('images/themes/kids.png')
-        ],
-        [
-            'slug' => 'layouts.app_supermart',
-            'name' => 'SuperMart',
-            'description' => 'Versatile, supermarket-style theme for large catalogs.',
-            'preview' => asset('images/themes/supermart.png')
-        ],
-        [
-            'slug' => 'layouts.app_crafted',
-            'name' => 'Crafted Goods',
-            'description' => 'Handmade, artisan vibe for crafts and small businesses.',
-            'preview' => asset('images/themes/crafted.png')
-        ],
-        [
-            'slug' => 'layouts.app_luxury',
-            'name' => 'Luxury Gold',
-            'description' => 'Premium, gold-accented theme for high-end products.',
-            'preview' => asset('images/themes/luxury.png')
-        ],
-        [
-            'slug' => 'layouts.app_techminimal',
-            'name' => 'Tech Minimal',
-            'description' => 'Minimalist, high-contrast theme for tech and gadgets.',
-            'preview' => asset('images/themes/techminimal.png')
-        ],
-        [
-            'slug' => 'layouts.app_sushi',
-            'name' => 'Sushi Bar',
-            'description' => 'Fresh, modern theme for food, restaurants, and takeout.',
-            'preview' => asset('images/themes/sushi.png')
-        ]
-    ];
-@endphp
-
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
@@ -203,6 +90,11 @@
                                     <div class="card-body d-flex flex-column">
                                         <h5 class="card-title">{{ $theme['name'] }}</h5>
                                         <p class="card-text flex-grow-1">{{ $theme['description'] }}</p>
+                                        @if($theme['production_ready'] ?? false)
+                                            <span class="badge bg-success mb-2"><i class="fas fa-check-circle me-1"></i>Production ready</span>
+                                        @else
+                                            <span class="badge bg-warning text-dark mb-2"><i class="fas fa-exclamation-triangle me-1"></i>Needs review</span>
+                                        @endif
                                         <div class="d-flex justify-content-between align-items-center mt-auto">
                                             <button type="button" class="btn btn-outline-secondary btn-sm preview-btn" 
                                                     data-bs-toggle="modal" data-bs-target="#previewModal" 

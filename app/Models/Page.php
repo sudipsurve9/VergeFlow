@@ -9,11 +9,23 @@ class Page extends Model
 {
     use HasFactory;
 
-    /**
-     * The connection name for the model.
-     * Pages are global and should always use the main database.
-     *
-     * @var string
-     */
-    protected $connection = 'main';
+    protected $fillable = [
+        'title',
+        'slug',
+        'content',
+        'meta_title',
+        'meta_description',
+        'meta_keywords',
+        'is_active',
+        'show_in_footer',
+        'show_in_header',
+        'sort_order',
+        'client_id',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'show_in_footer' => 'boolean',
+        'show_in_header' => 'boolean',
+    ];
 }

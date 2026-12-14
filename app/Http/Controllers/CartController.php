@@ -12,11 +12,14 @@ class CartController extends Controller
     public function index()
     {
         $cartItems = $this->getCartItems();
-        $total = $cartItems->sum(function($item) {
-            return $item->total;
-        });
-        
-        return view('cart.index', compact('cartItems', 'total'));
+        $totals = app(\App\Services\CheckoutCalculator::class)->summarize(
+            $cartItems,
+            session('applied_coupon'),
+            \App\Services\TenantContext::client()
+        );
+        $total = $totals['total'];
+
+        return view('cart.index', compact('cartItems', 'total', 'totals'));
     }
 
     public function add(Request $request)
@@ -191,21 +194,17 @@ class CartController extends Controller
             'coupon_code' => 'required|string',
         ]);
 
-        $coupon = \App\Models\Coupon::where('code', $request->coupon_code)
-            ->where('status', 'active')
-            ->first();
+        $cartItems = $this->getCartItems();
+        $subtotal = (float) $cartItems->sum(function ($item) {
+            return $item->total;
+        });
+
+        $coupon = app(\App\Services\CheckoutCalculator::class)
+            ->findValidCoupon($request->coupon_code, $subtotal);
 
         if (!$coupon) {
-            return back()->with('error', 'Invalid coupon code.');
+            return back()->with('error', 'Invalid or expired coupon code.');
         }
-
-        // Record coupon usage for the user
-        \App\Models\CouponUsage::firstOrCreate([
-            'user_id' => auth()->id(),
-            'coupon_id' => $coupon->id,
-        ], [
-            'discount_amount' => 0
-        ]);
 
         session(['applied_coupon' => $coupon->code]);
         return back()->with('success', 'Coupon applied successfully!');

@@ -65,13 +65,12 @@ class SystemHealthCheck extends Command
         $this->info('1. Checking main database...');
         
         try {
-            DB::connection('mysql')->getPdo();
+            DB::connection('main')->getPdo();
             $this->info('   ✓ Main database connection successful');
-            
-            // Check if main database has required tables
+
             $tables = ['clients', 'users', 'migrations'];
             foreach ($tables as $table) {
-                if (DB::getSchemaBuilder()->hasTable($table)) {
+                if (DB::connection('main')->getSchemaBuilder()->hasTable($table)) {
                     $this->info("   ✓ Table '{$table}' exists");
                 } else {
                     $this->issues[] = "Main database missing table: {$table}";
@@ -87,7 +86,7 @@ class SystemHealthCheck extends Command
     {
         $this->info('2. Checking client databases...');
         
-        $clients = Client::all();
+        $clients = Client::on('main')->get();
         $this->info("   Found {$clients->count()} clients");
         
         $databaseService = new DatabaseService();
